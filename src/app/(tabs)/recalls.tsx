@@ -1,0 +1,139 @@
+import React from "react";
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { PillButton, ScreenHeader, StatusPill, ToastBanner } from "@/components/UI";
+import { formatSubstituteLabel, useAppState } from "@/context/AppStateContext";
+import { colors, fonts } from "@/theme";
+
+export default function RecallsScreen() {
+  const { recalls, recallsLoading, refreshRecalls, swaps, toast, clearToast } = useAppState();
+
+  const chip = recallsLoading ? "Loading" : `${recalls.length} active`;
+
+  const openNotice = (id: string) => {
+    clearToast();
+    router.push({ pathname: "/recall/[id]", params: { id } });
+  };
+
+  const openSwap = (item: string) => {
+    clearToast();
+    router.push({ pathname: "/swap/[item]", params: { item } });
+  };
+
+  return (
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <ScreenHeader title="Recalls" chip={chip} />
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={recallsLoading}
+            onRefresh={() => void refreshRecalls()}
+            tintColor={colors.forest}
+          />
+        }
+      >
+        {toast ? <ToastBanner message={toast} onDismiss={clearToast} /> : null}
+
+        {recallsLoading && recalls.length === 0 ? (
+          <View style={styles.loader}>
+            <ActivityIndicator size="large" color={colors.forest} />
+          </View>
+        ) : (
+          recalls.map((recall) => {
+            const chosen = swaps[recall.title];
+            const isClassOne = recall.classification === "Class I";
+
+            return (
+              <View key={recall.id} style={styles.alertCard}>
+                <View style={styles.topRow}>
+                  <StatusPill
+                    label={recall.classification}
+                    variant={isClassOne ? "alert" : "warn"}
+                  />
+                  <Text style={styles.date}>{recall.date}</Text>
+                </View>
+
+                <Text style={styles.title}>{recall.title}</Text>
+                <Text style={styles.summary} numberOfLines={3}>
+                  {recall.reason} · {recall.firm}
+                </Text>
+
+                {chosen ? (
+                  <StatusPill label={`Swapped to ${formatSubstituteLabel(chosen)}`} variant="peak" />
+                ) : null}
+
+                <View style={styles.actions}>
+                  <PillButton
+                    label="View notice"
+                    small
+                    variant="light"
+                    onPress={() => openNotice(recall.id)}
+                  />
+                  <PillButton
+                    label={chosen ? "Change swap" : "Swap"}
+                    small
+                    variant={chosen ? "light" : "primary"}
+                    onPress={() => openSwap(recall.title)}
+                  />
+                </View>
+              </View>
+            );
+          })
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: colors.paper,
+  },
+  scroll: {
+    paddingHorizontal: 20,
+    paddingTop: 4,
+    paddingBottom: 24,
+    gap: 12,
+  },
+  loader: {
+    paddingVertical: 48,
+    alignItems: "center",
+  },
+  alertCard: {
+    backgroundColor: colors.tomatoTint,
+    borderRadius: 16,
+    padding: 16,
+    gap: 8,
+  },
+  topRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  date: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.muted,
+  },
+  title: {
+    fontFamily: fonts.display,
+    fontSize: 22,
+    fontWeight: "700",
+    color: colors.ink,
+    lineHeight: 27,
+  },
+  summary: {
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors.ink,
+  },
+  actions: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 2,
+  },
+});

@@ -1,12 +1,12 @@
 {
   "expo": {
-    "name": "App",
-    "slug": "App",
+    "name": "Grocery Spotlight",
+    "slug": "grocery-spotlight",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "app",
-    "userInterfaceStyle": "automatic",
+    "scheme": "grocery-spotlight",
+    "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/expo.icon"
     },
@@ -28,7 +28,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#1f4d3a",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
