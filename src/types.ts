@@ -1,31 +1,62 @@
 export type ProduceIcon = "leaf" | "fruit" | "root" | "swap";
 
-export type SeasonalStatus = "in_season" | "out_of_season" | "ending_soon";
+export type SeasonState = "peak" | "in_season" | "ending_soon" | "out_of_season";
 
-export type SeasonalItem = {
+export type ProduceCategory =
+  | "leafy"
+  | "cruciferous"
+  | "root"
+  | "squash"
+  | "citrus"
+  | "berry"
+  | "stone_fruit"
+  | "pome"
+  | "salad_veg"
+  | "sweet_veg"
+  | "allium"
+  | "nut";
+
+export type ProduceEntry = {
   id: string;
   name: string;
-  note: string;
+  aliases: string[];
   icon: ProduceIcon;
-  status: SeasonalStatus;
-  badge?: string;
+  category: ProduceCategory;
+  months: number[];
+  peakMonths: number[];
+  note: string;
+  swapNote: string;
+  blsSeriesId?: string;
 };
 
-export type WeeklyPick = {
-  name: string;
-  note: string;
+export type PriceInfo = {
+  seriesId: string;
+  price: number;
+  unit: string;
+  label: string;
+  period: string;
+  changePct: number | null;
 };
 
 export type SwapOption = {
   name: string;
   tag: string;
   note: string;
+  priceLabel?: string;
 };
 
 export type SwapGroup = {
   item: string;
   status: string;
+  priceLabel?: string;
   options: SwapOption[];
+};
+
+export type ShoppingListItem = {
+  id: string;
+  name: string;
+  checked: boolean;
+  swappedTo?: string;
 };
 
 export type RecallItem = {

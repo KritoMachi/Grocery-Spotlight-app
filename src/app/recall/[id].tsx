@@ -5,7 +5,8 @@ import * as WebBrowser from "expo-web-browser";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PillButton, ScreenHeader, SectionTitle, StatusPill } from "@/components/UI";
 import { formatSubstituteLabel, useAppState } from "@/context/AppStateContext";
-import { getRecallSwapOptions } from "@/data/swaps";
+import { getCurrentMonth } from "@/data/georgiaCalendar";
+import { findMatchingRecall, getRecallSwapOptions } from "@/data/swaps";
 import { colors, fonts } from "@/theme";
 
 const ACTION_STEPS = [
@@ -15,7 +16,7 @@ const ACTION_STEPS = [
 
 export default function RecallNoticeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { recalls, swaps } = useAppState();
+  const { recalls, swaps, listItems, prices } = useAppState();
 
   const recallId = Array.isArray(id) ? id[0] : id;
   const recall = recalls.find((r) => r.id === recallId) ?? recalls[0];
@@ -28,8 +29,12 @@ export default function RecallNoticeScreen() {
     );
   }
 
-  const chosen = swaps[recall.title];
-  const topOption = getRecallSwapOptions(recall)[0];
+  const matchedList = listItems.find(
+    (li) => !li.checked && findMatchingRecall(li.name, [recall])
+  );
+  const swapKey = matchedList?.name || recall.title;
+  const chosen = swaps[swapKey] || swaps[recall.title];
+  const topOption = getRecallSwapOptions(recall, getCurrentMonth(), recalls, prices)[0];
   const isClassOne = recall.classification === "Class I";
 
   return (
@@ -97,13 +102,15 @@ export default function RecallNoticeScreen() {
         <View style={styles.infoCard}>
           <View style={styles.altHeader}>
             <Text style={styles.altTitle}>{topOption.name}</Text>
-            <StatusPill label="Safe pick" variant="peak" />
+            <StatusPill label={topOption.tag} variant="peak" />
           </View>
-          <Text style={styles.kvValue}>{topOption.note}</Text>
+          <Text style={styles.kvValue}>
+            {topOption.priceLabel ? `${topOption.note} · ${topOption.priceLabel}` : topOption.note}
+          </Text>
           <PillButton
             label={chosen ? "Change swap" : "Swap"}
             variant={chosen ? "light" : "primary"}
-            onPress={() => router.push({ pathname: "/swap/[item]", params: { item: recall.title } })}
+            onPress={() => router.push({ pathname: "/swap/[item]", params: { item: swapKey } })}
           />
         </View>
       </ScrollView>

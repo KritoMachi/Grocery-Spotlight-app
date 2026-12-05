@@ -1,98 +1,156 @@
-import type { RecallItem, SwapGroup, SwapOption } from "@/types";
+import {
+  GEORGIA_PRODUCE,
+  getCurrentMonth,
+  getSeasonState,
+  matchProduce,
+} from "@/data/georgiaCalendar";
+import type {
+  PriceInfo,
+  ProduceCategory,
+  ProduceEntry,
+  RecallItem,
+  SwapGroup,
+  SwapOption,
+} from "@/types";
 
-export const BASE_SWAPS: Record<string, SwapGroup> = {
-  "Acorn squash": {
-    item: "Acorn squash",
-    status: "Ending soon",
-    options: [
-      {
-        name: "Sweet potatoes",
-        tag: "Best match",
-        note: "Works 1:1 in roasting and soups.",
-      },
-      {
-        name: "Butternut squash",
-        tag: "Closest flavor",
-        note: "Same squash profile in most recipes.",
-      },
-      {
-        name: "Yukon Gold potatoes",
-        tag: "For soups",
-        note: "Starchy body for blended soups.",
-      },
-    ],
-  },
-  "Fresh peaches": {
-    item: "Fresh peaches",
-    status: "Out of season",
-    options: [
-      {
-        name: "Fuji apples",
-        tag: "Best match",
-        note: "Sweet and firm for baking.",
-      },
-      {
-        name: "Pears",
-        tag: "Closest texture",
-        note: "Soft and juicy once ripe.",
-      },
-    ],
-  },
-  "Sweet corn": {
-    item: "Sweet corn",
-    status: "Out of season",
-    options: [
-      {
-        name: "Sweet potatoes",
-        tag: "Best match",
-        note: "Sweet and hearty side dish.",
-      },
-      {
-        name: "Frozen corn",
-        tag: "Same ingredient",
-        note: "Picked at peak season for cooked dishes.",
-      },
-    ],
-  },
-  "Organic cucumbers": {
-    item: "Organic cucumbers",
-    status: "Recalled",
-    options: [
-      {
-        name: "Greenhouse English cucumbers",
-        tag: "Safe pick",
-        note: "Same crunch in salads and sandwiches.",
-      },
-      {
-        name: "Zucchini",
-        tag: "Cooked or raw",
-        note: "Mild flavor, slice thin for salads.",
-      },
-    ],
-  },
+const STOP_WORDS = new Set([
+  "fresh",
+  "organic",
+  "whole",
+  "sweet",
+  "green",
+  "local",
+  "baby",
+  "mixed",
+  "large",
+  "small",
+  "blend",
+  "frozen",
+  "great",
+  "value",
+]);
+
+function stemToken(word: string): string {
+  if (word.endsWith("berries")) return word.slice(0, -3);
+  if (word.endsWith("tomatoes") || word.endsWith("potatoes")) return word.slice(0, -2);
+  if (word.endsWith("peaches")) return word.slice(0, -2);
+  if (word.endsWith("s") && word.length > 4) return word.slice(0, -1);
+  return word;
+}
+
+function extractTokens(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 4 && !STOP_WORDS.has(w))
+    .map(stemToken);
+}
+
+export function findMatchingRecall(
+  itemName: string,
+  recalls: RecallItem[]
+): RecallItem | undefined {
+  const tokens = extractTokens(itemName);
+  if (!tokens.length) return undefined;
+
+  return recalls.find((recall) => {
+    const title = recall.title.toLowerCase();
+    return tokens.some((token) => title.includes(token));
+  });
+}
+
+const CATEGORY_FALLBACKS: Record<ProduceCategory, ProduceCategory[]> = {
+  berry: ["berry", "citrus", "pome"],
+  stone_fruit: ["stone_fruit", "citrus", "pome"],
+  citrus: ["citrus", "pome"],
+  pome: ["pome", "citrus"],
+  salad_veg: ["salad_veg", "root", "cruciferous", "leafy"],
+  sweet_veg: ["sweet_veg", "root", "cruciferous"],
+  squash: ["squash", "root"],
+  root: ["root", "squash"],
+  leafy: ["leafy", "cruciferous"],
+  cruciferous: ["cruciferous", "leafy"],
+  allium: ["allium", "root", "cruciferous"],
+  nut: ["nut", "root", "citrus"],
 };
 
-export function getRecallSwapOptions(recall: RecallItem): SwapOption[] {
-  const text = `${recall.title} ${recall.productDescription}`.toLowerCase();
+export function getSwapOptionsForProduce(
+  entry: ProduceEntry,
+  month: number,
+  recalls: RecallItem[],
+  prices: Record<string, PriceInfo>
+): SwapOption[] {
+  const categoryOrder = CATEGORY_FALLBACKS[entry.category];
 
-  if (/(berry|blueberr|strawberr|raspberr|blackberr)/.test(text)) {
-    return [
-      { name: "Fuji apples", tag: "In season", note: "Crisp sweetness for oatmeal and baking." },
-      { name: "Pears", tag: "Fresh pick", note: "Juicy texture for fruit bowls." },
-    ];
+  const available = GEORGIA_PRODUCE.filter((candidate) => {
+    if (candidate.id === entry.id) return false;
+    const state = getSeasonState(candidate, month);
+    if (state !== "peak" && state !== "in_season") return false;
+    if (findMatchingRecall(candidate.name, recalls)) return false;
+    return true;
+  });
+
+  available.sort((a, b) => {
+    const rankA = categoryOrder.indexOf(a.category);
+    const rankB = categoryOrder.indexOf(b.category);
+    const catA = rankA === -1 ? 99 : rankA;
+    const catB = rankB === -1 ? 99 : rankB;
+    if (catA !== catB) return catA - catB;
+
+    const stateA = getSeasonState(a, month) === "peak" ? 0 : 1;
+    const stateB = getSeasonState(b, month) === "peak" ? 0 : 1;
+    if (stateA !== stateB) return stateA - stateB;
+
+    const priceA = a.blsSeriesId ? (prices[a.blsSeriesId]?.price ?? 99) : 99;
+    const priceB = b.blsSeriesId ? (prices[b.blsSeriesId]?.price ?? 99) : 99;
+    return priceA - priceB;
+  });
+
+  return available.slice(0, 3).map((candidate) => {
+    const state = getSeasonState(candidate, month);
+    const price = candidate.blsSeriesId ? prices[candidate.blsSeriesId] : undefined;
+    return {
+      name: candidate.name,
+      tag: state === "peak" ? "Peak in GA" : "In season",
+      note: candidate.swapNote,
+      priceLabel: price?.label,
+    };
+  });
+}
+
+function getTopPeakOptions(
+  month: number,
+  recalls: RecallItem[],
+  prices: Record<string, PriceInfo>
+): SwapOption[] {
+  return GEORGIA_PRODUCE.filter(
+    (p) => getSeasonState(p, month) === "peak" && !findMatchingRecall(p.name, recalls)
+  )
+    .slice(0, 3)
+    .map((p) => ({
+      name: p.name,
+      tag: "Peak in GA",
+      note: p.swapNote,
+      priceLabel: p.blsSeriesId ? prices[p.blsSeriesId]?.label : undefined,
+    }));
+}
+
+export function getRecallSwapOptions(
+  recall: RecallItem,
+  month = getCurrentMonth(),
+  recalls: RecallItem[] = [],
+  prices: Record<string, PriceInfo> = {}
+): SwapOption[] {
+  const matched = matchProduce(recall.title);
+  if (matched) {
+    return getSwapOptionsForProduce(matched, month, recalls, prices);
   }
-  if (/cucumber/.test(text)) {
-    return BASE_SWAPS["Organic cucumbers"].options;
-  }
-  if (/(lettuce|spinach|greens|salad|kale|arugula)/.test(text)) {
-    return [
-      { name: "Collard greens", tag: "In season", note: "Local Georgia harvest." },
-      { name: "Turnip greens", tag: "In season", note: "Tender when braised or sauteed." },
-    ];
-  }
+
+  const text = `${recall.title} ${recall.productDescription}`.toLowerCase();
   if (/(tea|coffee|drink|beverage|juice)/.test(text)) {
     return [
-      { name: "Herbal peppermint tea", tag: "Safe pick", note: "Caffeine-free single-herb brew." },
+      { name: "Herbal peppermint tea", tag: "Safe pick", note: "Single-herb caffeine-free brew." },
       { name: "Chamomile tea", tag: "Safe pick", note: "Light floral cup." },
     ];
   }
@@ -103,32 +161,60 @@ export function getRecallSwapOptions(recall: RecallItem): SwapOption[] {
     ];
   }
 
-  return [
-    { name: "Sweet potatoes", tag: "In season", note: "Peak Georgia harvest." },
-    { name: "Fuji apples", tag: "In season", note: "North Georgia orchards." },
-  ];
+  return getTopPeakOptions(month, recalls, prices);
 }
 
-export function getSwapGroup(item: string, recalls: RecallItem[]): SwapGroup {
-  if (BASE_SWAPS[item]) {
-    return BASE_SWAPS[item];
+export function getSwapGroup(
+  item: string,
+  recalls: RecallItem[],
+  prices: Record<string, PriceInfo>,
+  month = getCurrentMonth()
+): SwapGroup {
+  const exactRecall = recalls.find((r) => r.title === item);
+  const matchedProduce = matchProduce(item);
+  const priceLabel = matchedProduce?.blsSeriesId
+    ? prices[matchedProduce.blsSeriesId]?.label
+    : undefined;
+
+  if (exactRecall) {
+    return {
+      item: exactRecall.title,
+      status: "Recalled",
+      priceLabel,
+      options: getRecallSwapOptions(exactRecall, month, recalls, prices),
+    };
   }
 
-  const recall = recalls.find((r) => r.title === item);
-  if (recall) {
+  const itemRecall = findMatchingRecall(item, recalls);
+  if (itemRecall) {
     return {
-      item: recall.title,
+      item,
       status: "Recalled",
-      options: getRecallSwapOptions(recall),
+      priceLabel,
+      options: getRecallSwapOptions(itemRecall, month, recalls, prices),
+    };
+  }
+
+  if (matchedProduce) {
+    const state = getSeasonState(matchedProduce, month);
+    const statusLabel = {
+      peak: "Peak in GA",
+      in_season: "In season",
+      ending_soon: "Ending soon",
+      out_of_season: "Out of season",
+    }[state];
+
+    return {
+      item: matchedProduce.name,
+      status: statusLabel,
+      priceLabel,
+      options: getSwapOptionsForProduce(matchedProduce, month, recalls, prices),
     };
   }
 
   return {
     item,
     status: "Swap",
-    options: [
-      { name: "Sweet potatoes", tag: "In season", note: "Peak Georgia harvest." },
-      { name: "Fuji apples", tag: "In season", note: "North Georgia orchards." },
-    ],
+    options: getTopPeakOptions(month, recalls, prices),
   };
 }

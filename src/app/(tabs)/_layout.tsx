@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { Tabs } from "expo-router";
-import { AlertTabIcon, SeasonalTabIcon, SwapIcon } from "@/components/Icons";
+import { AlertTabIcon, ListTabIcon, SeasonalTabIcon } from "@/components/Icons";
 import { useAppState } from "@/context/AppStateContext";
 import { colors } from "@/theme";
 
@@ -21,18 +21,18 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Seasonal",
+          title: "List",
           tabBarIcon: ({ color }) => (
-            <SeasonalTabIcon color={typeof color === "string" ? color : colors.forest} size={23} />
+            <ListTabIcon color={typeof color === "string" ? color : colors.forest} size={23} />
           ),
         }}
       />
       <Tabs.Screen
-        name="swaps"
+        name="seasonal"
         options={{
-          title: "Swaps",
+          title: "Seasonal",
           tabBarIcon: ({ color }) => (
-            <SwapIcon color={typeof color === "string" ? color : colors.muted} size={23} />
+            <SeasonalTabIcon color={typeof color === "string" ? color : colors.muted} size={23} />
           ),
         }}
       />

@@ -9,14 +9,19 @@ import { colors, fonts } from "@/theme";
 
 export default function SwapDetailScreen() {
   const { item } = useLocalSearchParams<{ item: string }>();
-  const { swaps, setSwap, recalls } = useAppState();
+  const { swaps, setSwap, removeSwap, recalls, prices } = useAppState();
 
   const itemName = Array.isArray(item) ? item[0] : item || "Acorn squash";
-  const group = getSwapGroup(itemName, recalls);
-  const chosen = swaps[group.item];
+  const group = getSwapGroup(itemName, recalls, prices);
+  const chosen = swaps[group.item] || swaps[itemName];
 
   const handlePick = (substitute: string) => {
-    setSwap(group.item, substitute);
+    setSwap(itemName, substitute);
+    router.back();
+  };
+
+  const handleUndo = () => {
+    removeSwap(itemName);
     router.back();
   };
 
@@ -25,8 +30,22 @@ export default function SwapDetailScreen() {
       <ScreenHeader title="Find a swap" onBack={() => router.back()} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.itemHeader}>
-          <Text style={styles.itemTitle}>{group.item}</Text>
-          <StatusPill label={group.status} variant={group.status === "Recalled" ? "alert" : "off"} />
+          <View style={styles.itemLeft}>
+            <Text style={styles.itemTitle}>{group.item}</Text>
+            {group.priceLabel ? (
+              <Text style={styles.itemPrice}>South US avg · {group.priceLabel}</Text>
+            ) : null}
+          </View>
+          <StatusPill
+            label={group.status}
+            variant={
+              group.status === "Recalled"
+                ? "alert"
+                : group.status === "Peak in GA" || group.status === "In season"
+                  ? "peak"
+                  : "off"
+            }
+          />
         </View>
 
         {group.options.map((opt) => {
@@ -37,7 +56,9 @@ export default function SwapDetailScreen() {
                 <Text style={styles.cardTitle}>{opt.name}</Text>
                 <StatusPill label={opt.tag} variant="peak" />
               </View>
-              <Text style={styles.cardNote}>{opt.note}</Text>
+              <Text style={styles.cardNote}>
+                {opt.priceLabel ? `${opt.note} · ${opt.priceLabel}` : opt.note}
+              </Text>
               <PillButton
                 label={picked ? "Using this instead" : "Use this instead"}
                 variant={picked ? "done" : "primary"}
@@ -46,6 +67,12 @@ export default function SwapDetailScreen() {
             </View>
           );
         })}
+
+        {chosen ? (
+          <View style={styles.undoWrap}>
+            <PillButton label="Undo swap" small variant="light" onPress={handleUndo} />
+          </View>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -69,12 +96,20 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 2,
   },
-  itemTitle: {
+  itemLeft: {
     flex: 1,
+    gap: 2,
+  },
+  itemTitle: {
     fontFamily: fonts.display,
     fontSize: 22,
     fontWeight: "700",
     color: colors.forest,
+  },
+  itemPrice: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.muted,
   },
   card: {
     backgroundColor: colors.mint,
@@ -99,5 +134,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 21,
     color: colors.ink,
+  },
+  undoWrap: {
+    alignSelf: "flex-start",
+    marginTop: 2,
   },
 });

@@ -1,0 +1,206 @@
+import React from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  PillButton,
+  ProduceRow,
+  ScreenHeader,
+  SectionTitle,
+  StatusPill,
+  ToastBanner,
+} from "@/components/UI";
+import { formatSubstituteLabel, useAppState } from "@/context/AppStateContext";
+import {
+  GEORGIA_PRODUCE,
+  getCurrentMonth,
+  getRegionHeader,
+  getSeasonState,
+  getWeeklyPick,
+} from "@/data/georgiaCalendar";
+import { colors, fonts } from "@/theme";
+
+export default function SeasonalScreen() {
+  const { addListItem, isOnList, swaps, prices, toast, clearToast } = useAppState();
+  const month = getCurrentMonth();
+  const region = getRegionHeader(month);
+  const weeklyPick = getWeeklyPick(month);
+
+  const inSeason = GEORGIA_PRODUCE.filter((p) => {
+    if (p.id === weeklyPick.id) return false;
+    const state = getSeasonState(p, month);
+    return state === "peak" || state === "in_season";
+  });
+
+  const endingSoon = GEORGIA_PRODUCE.filter(
+    (p) => getSeasonState(p, month) === "ending_soon"
+  );
+
+  const outOfSeason = GEORGIA_PRODUCE.filter(
+    (p) => getSeasonState(p, month) === "out_of_season"
+  ).slice(0, 6);
+
+  const openSwap = (item: string) => {
+    clearToast();
+    router.push({ pathname: "/swap/[item]", params: { item } });
+  };
+
+  const weeklyPrice = weeklyPick.blsSeriesId ? prices[weeklyPick.blsSeriesId] : undefined;
+  const weeklyAdded = isOnList(weeklyPick.name);
+
+  return (
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <ScreenHeader title="What's fresh" chip={region.chipLabel} />
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {toast ? <ToastBanner message={toast} onDismiss={clearToast} /> : null}
+
+        <View style={styles.pickCard}>
+          <View style={styles.pickHeader}>
+            <Text style={styles.pickTitle}>{weeklyPick.name}</Text>
+            <StatusPill label="Weekly pick" variant="squash" />
+          </View>
+          <Text style={styles.pickNote}>
+            {weeklyPrice ? `${weeklyPick.note} · ${weeklyPrice.label}` : weeklyPick.note}
+          </Text>
+          <View style={styles.pickActions}>
+            <PillButton
+              label={weeklyAdded ? "On list" : "+ Add to list"}
+              small
+              variant={weeklyAdded ? "done" : "light"}
+              onPress={() => addListItem(weeklyPick.name)}
+            />
+          </View>
+        </View>
+
+        <SectionTitle>In season in Georgia</SectionTitle>
+        <View style={styles.list}>
+          {inSeason.map((item, idx) => {
+            const price = item.blsSeriesId ? prices[item.blsSeriesId] : undefined;
+            const added = isOnList(item.name);
+            return (
+              <ProduceRow
+                key={item.id}
+                icon={item.icon}
+                title={item.name}
+                subtitle={price ? `${item.note} · ${price.label}` : item.note}
+                divider={idx > 0}
+                right={
+                  added ? (
+                    <StatusPill label="On list" variant="peak" />
+                  ) : (
+                    <PillButton
+                      label="+ List"
+                      small
+                      variant="light"
+                      onPress={() => addListItem(item.name)}
+                    />
+                  )
+                }
+              />
+            );
+          })}
+        </View>
+
+        {endingSoon.length > 0 ? (
+          <>
+            <SectionTitle>Ending soon</SectionTitle>
+            <View style={styles.list}>
+              {endingSoon.map((item, idx) => {
+                const chosen = swaps[item.name];
+                return (
+                  <ProduceRow
+                    key={item.id}
+                    icon={item.icon}
+                    title={item.name}
+                    subtitle={chosen ? `Using ${formatSubstituteLabel(chosen)}` : item.note}
+                    divider={idx > 0}
+                    onPress={() => openSwap(item.name)}
+                    right={
+                      chosen ? (
+                        <StatusPill label="Swapped" variant="peak" />
+                      ) : (
+                        <PillButton label="Swap" small onPress={() => openSwap(item.name)} />
+                      )
+                    }
+                  />
+                );
+              })}
+            </View>
+          </>
+        ) : null}
+
+        <SectionTitle>Out of season</SectionTitle>
+        <View style={styles.list}>
+          {outOfSeason.map((item, idx) => {
+            const chosen = swaps[item.name];
+            const price = item.blsSeriesId ? prices[item.blsSeriesId] : undefined;
+            const baseSub = price ? `Imported · ${price.label}` : "Imported right now";
+            return (
+              <ProduceRow
+                key={item.id}
+                icon={item.icon}
+                title={item.name}
+                subtitle={chosen ? `Using ${formatSubstituteLabel(chosen)}` : baseSub}
+                divider={idx > 0}
+                onPress={() => openSwap(item.name)}
+                right={
+                  chosen ? (
+                    <StatusPill label="Swapped" variant="peak" />
+                  ) : (
+                    <PillButton label="Swap" small onPress={() => openSwap(item.name)} />
+                  )
+                }
+              />
+            );
+          })}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: colors.paper,
+  },
+  scroll: {
+    paddingHorizontal: 20,
+    paddingTop: 4,
+    paddingBottom: 24,
+    gap: 12,
+  },
+  pickCard: {
+    backgroundColor: colors.forest,
+    borderRadius: 16,
+    padding: 16,
+    gap: 8,
+  },
+  pickHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  pickTitle: {
+    flex: 1,
+    fontFamily: fonts.display,
+    fontSize: 23,
+    fontWeight: "700",
+    color: colors.paper,
+  },
+  pickNote: {
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors.pickBody,
+  },
+  pickActions: {
+    flexDirection: "row",
+    marginTop: 2,
+  },
+  list: {
+    backgroundColor: colors.mint,
+    borderRadius: 16,
+    overflow: "hidden",
+  },
+});

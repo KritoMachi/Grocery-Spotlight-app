@@ -4,10 +4,12 @@ import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PillButton, ScreenHeader, StatusPill, ToastBanner } from "@/components/UI";
 import { formatSubstituteLabel, useAppState } from "@/context/AppStateContext";
+import { findMatchingRecall } from "@/data/swaps";
 import { colors, fonts } from "@/theme";
 
 export default function RecallsScreen() {
-  const { recalls, recallsLoading, refreshRecalls, swaps, toast, clearToast } = useAppState();
+  const { recalls, recallsLoading, refreshRecalls, listItems, swaps, toast, clearToast } =
+    useAppState();
 
   const chip = recallsLoading ? "Loading" : `${recalls.length} active`;
 
@@ -43,16 +45,23 @@ export default function RecallsScreen() {
           </View>
         ) : (
           recalls.map((recall) => {
-            const chosen = swaps[recall.title];
+            const matchedList = listItems.find(
+              (li) => !li.checked && findMatchingRecall(li.name, [recall])
+            );
+            const swapKey = matchedList?.name || recall.title;
+            const chosen = swaps[swapKey] || swaps[recall.title];
             const isClassOne = recall.classification === "Class I";
 
             return (
               <View key={recall.id} style={styles.alertCard}>
                 <View style={styles.topRow}>
-                  <StatusPill
-                    label={recall.classification}
-                    variant={isClassOne ? "alert" : "warn"}
-                  />
+                  <View style={styles.badges}>
+                    <StatusPill
+                      label={recall.classification}
+                      variant={isClassOne ? "alert" : "warn"}
+                    />
+                    {matchedList ? <StatusPill label="On your list" variant="squash" /> : null}
+                  </View>
                   <Text style={styles.date}>{recall.date}</Text>
                 </View>
 
@@ -76,7 +85,7 @@ export default function RecallsScreen() {
                     label={chosen ? "Change swap" : "Swap"}
                     small
                     variant={chosen ? "light" : "primary"}
-                    onPress={() => openSwap(recall.title)}
+                    onPress={() => openSwap(swapKey)}
                   />
                 </View>
               </View>
@@ -113,6 +122,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
+  },
+  badges: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   date: {
     fontSize: 13,
