@@ -112,6 +112,8 @@ export type RecallOrigin = "live" | "cache" | "sample";
 export type FetchRecallsResult = {
   recalls: RecallItem[];
   origin: RecallOrigin;
+  /** When the recalls came from the device cache: the timestamp they were saved. */
+  savedAt?: number;
 };
 
 /**
@@ -143,7 +145,7 @@ export async function fetchRecalls(
   } catch {
     const cached = await loadRecallsCache();
     if (cached) {
-      return { recalls: cached, origin: "cache" };
+      return { recalls: cached.recalls, origin: "cache", savedAt: cached.savedAt };
     }
     return { recalls: loadSampleRecalls(), origin: "sample" };
   }

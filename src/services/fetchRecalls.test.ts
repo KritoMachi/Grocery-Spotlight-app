@@ -59,18 +59,21 @@ describe("fetchRecalls fallback chain", () => {
     expect(res.recalls).toHaveLength(1);
     expect(res.recalls[0].id).toBe("R-1");
     expect(res.recalls[0].source).toBe("fda");
-    await expect(loadRecallsCache()).resolves.toEqual(res.recalls);
+    const cached = await loadRecallsCache();
+    expect(cached?.recalls).toEqual(res.recalls);
+    expect(cached?.savedAt).toBeGreaterThanOrEqual(Date.now() - 5000);
   });
 
   it("network failure with a cache: returns the cached recalls", async () => {
     const cached = [makeItem("c1", "20260101"), makeItem("c2", "20260102")];
-    await saveRecallsCache(cached);
+    await saveRecallsCache(cached, 1700000000000);
     (global.fetch as jest.Mock).mockRejectedValue(new Error("Network is down"));
 
     const res = await fetchRecalls("Georgia", "GA");
 
     expect(res.origin).toBe("cache");
     expect(res.recalls).toEqual(cached);
+    expect(res.savedAt).toBe(1700000000000);
   });
 
   it("network failure without a cache: returns the bundled sample", async () => {
@@ -87,13 +90,14 @@ describe("fetchRecalls fallback chain", () => {
 
   it("HTTP error with a cache: returns the cached recalls", async () => {
     const cached = [makeItem("c1", "20260101")];
-    await saveRecallsCache(cached);
+    await saveRecallsCache(cached, 1700000000000);
     (global.fetch as jest.Mock).mockResolvedValue({ ok: false, status: 503, json: async () => ({}) });
 
     const res = await fetchRecalls("Georgia", "GA");
 
     expect(res.origin).toBe("cache");
     expect(res.recalls).toEqual(cached);
+    expect(res.savedAt).toBe(1700000000000);
   });
 
   it("empty live results: falls back to cache, then sample", async () => {

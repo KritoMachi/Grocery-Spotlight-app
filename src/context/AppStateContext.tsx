@@ -26,6 +26,7 @@ type AppState = {
   recalls: RecallItem[];
   recallsLoading: boolean;
   recallsOrigin: RecallOrigin;
+  recallsSavedAt?: number;
   refreshRecalls: () => Promise<void>;
   prices: Record<string, PriceInfo>;
   pricesLive: boolean;
@@ -61,6 +62,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [recalls, setRecalls] = useState<RecallItem[]>([]);
   const [recallsLoading, setRecallsLoading] = useState(true);
   const [recallsOrigin, setRecallsOrigin] = useState<RecallOrigin>("live");
+  const [recallsSavedAt, setRecallsSavedAt] = useState<number | undefined>(undefined);
   const [prices, setPrices] = useState<Record<string, PriceInfo>>(FALLBACK_PRICES);
   const [pricesLive, setPricesLive] = useState(false);
 
@@ -71,6 +73,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     const res = await fetchRecalls(region.state, region.stateCode);
     setRecalls(res.recalls);
     setRecallsOrigin(res.origin);
+    setRecallsSavedAt(res.savedAt);
     setRecallsLoading(false);
   }, [region.state, region.stateCode]);
 
@@ -80,6 +83,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       if (!active) return;
       setRecalls(res.recalls);
       setRecallsOrigin(res.origin);
+      setRecallsSavedAt(res.savedAt);
       setRecallsLoading(false);
     });
     void fetchBlsPrices().then((res) => {
@@ -189,6 +193,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         recalls,
         recallsLoading,
         recallsOrigin,
+        recallsSavedAt,
         refreshRecalls,
         prices,
         pricesLive,

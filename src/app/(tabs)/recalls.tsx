@@ -5,11 +5,21 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { PillButton, ScreenHeader, StatusPill, ToastBanner } from "@/components/UI";
 import { formatSubstituteLabel, useAppState } from "@/context/AppStateContext";
 import { findMatchingRecall } from "@/data/swaps";
+import { relativeTimeLabel } from "@/services/recallCache";
 import { colors, fonts } from "@/theme";
 
 export default function RecallsScreen() {
-  const { recalls, recallsLoading, recallsOrigin, refreshRecalls, listItems, swaps, toast, clearToast } =
-    useAppState();
+  const {
+    recalls,
+    recallsLoading,
+    recallsOrigin,
+    recallsSavedAt,
+    refreshRecalls,
+    listItems,
+    swaps,
+    toast,
+    clearToast,
+  } = useAppState();
 
   const chip = recallsLoading ? "Loading" : `${recalls.length} active`;
 
@@ -43,8 +53,8 @@ export default function RecallsScreen() {
           <View style={styles.offlineBanner}>
             <Text style={styles.offlineText}>
               {recallsOrigin === "cache"
-                ? "Showing your last saved recalls. Pull to refresh."
-                : "Showing sample recalls. Check your connection and pull to refresh."}
+                ? `Can't get new recalls right now. Showing recalls from ${relativeTimeLabel(recallsSavedAt)}.`
+                : "Can't get new recalls right now. Showing example recalls."}
             </Text>
           </View>
         ) : null}
