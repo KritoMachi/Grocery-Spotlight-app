@@ -8,7 +8,7 @@ import { findMatchingRecall } from "@/data/swaps";
 import { colors, fonts } from "@/theme";
 
 export default function RecallsScreen() {
-  const { recalls, recallsLoading, refreshRecalls, listItems, swaps, toast, clearToast } =
+  const { recalls, recallsLoading, recallsOrigin, refreshRecalls, listItems, swaps, toast, clearToast } =
     useAppState();
 
   const chip = recallsLoading ? "Loading" : `${recalls.length} active`;
@@ -38,6 +38,16 @@ export default function RecallsScreen() {
         }
       >
         {toast ? <ToastBanner message={toast} onDismiss={clearToast} /> : null}
+
+        {recallsOrigin !== "live" ? (
+          <View style={styles.offlineBanner}>
+            <Text style={styles.offlineText}>
+              {recallsOrigin === "cache"
+                ? "Showing your last saved recalls. Pull to refresh."
+                : "Showing sample recalls. Check your connection and pull to refresh."}
+            </Text>
+          </View>
+        ) : null}
 
         {recallsLoading && recalls.length === 0 ? (
           <View style={styles.loader}>
@@ -111,6 +121,16 @@ const styles = StyleSheet.create({
   loader: {
     paddingVertical: 48,
     alignItems: "center",
+  },
+  offlineBanner: {
+    backgroundColor: colors.mint,
+    borderRadius: 12,
+    padding: 12,
+  },
+  offlineText: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.ink,
   },
   alertCard: {
     backgroundColor: colors.tomatoTint,

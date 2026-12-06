@@ -8,7 +8,7 @@ import React, {
 } from "react";
 import { getRegionHeader, matchProduce } from "@/data/georgiaCalendar";
 import { FALLBACK_PRICES, fetchBlsPrices } from "@/services/prices";
-import { FALLBACK_RECALLS, fetchRecalls } from "@/services/recalls";
+import { fetchRecalls, type RecallOrigin } from "@/services/recalls";
 import type { PriceInfo, RecallItem, ShoppingListItem } from "@/types";
 
 type AppState = {
@@ -25,7 +25,7 @@ type AppState = {
   clearToast: () => void;
   recalls: RecallItem[];
   recallsLoading: boolean;
-  recallsLive: boolean;
+  recallsOrigin: RecallOrigin;
   refreshRecalls: () => Promise<void>;
   prices: Record<string, PriceInfo>;
   pricesLive: boolean;
@@ -58,9 +58,9 @@ function sameItemName(a: string, b: string): boolean {
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [listItems, setListItems] = useState<ShoppingListItem[]>(INITIAL_LIST);
   const [toast, setToast] = useState<string | null>(null);
-  const [recalls, setRecalls] = useState<RecallItem[]>(FALLBACK_RECALLS);
+  const [recalls, setRecalls] = useState<RecallItem[]>([]);
   const [recallsLoading, setRecallsLoading] = useState(true);
-  const [recallsLive, setRecallsLive] = useState(false);
+  const [recallsOrigin, setRecallsOrigin] = useState<RecallOrigin>("live");
   const [prices, setPrices] = useState<Record<string, PriceInfo>>(FALLBACK_PRICES);
   const [pricesLive, setPricesLive] = useState(false);
 
@@ -70,7 +70,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setRecallsLoading(true);
     const res = await fetchRecalls(region.state, region.stateCode);
     setRecalls(res.recalls);
-    setRecallsLive(res.isLive);
+    setRecallsOrigin(res.origin);
     setRecallsLoading(false);
   }, [region.state, region.stateCode]);
 
@@ -79,7 +79,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     void fetchRecalls(region.state, region.stateCode).then((res) => {
       if (!active) return;
       setRecalls(res.recalls);
-      setRecallsLive(res.isLive);
+      setRecallsOrigin(res.origin);
       setRecallsLoading(false);
     });
     void fetchBlsPrices().then((res) => {
@@ -188,7 +188,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         clearToast,
         recalls,
         recallsLoading,
-        recallsLive,
+        recallsOrigin,
         refreshRecalls,
         prices,
         pricesLive,

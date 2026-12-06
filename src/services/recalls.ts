@@ -1,4 +1,6 @@
 import type { RecallItem } from "@/types";
+import sampleResponse from "@/data/recalls-sample.json";
+import { loadRecallsCache, saveRecallsCache } from "@/services/recallCache";
 
 type OpenFdaRecord = {
   event_id?: string;
@@ -20,24 +22,26 @@ type OpenFdaResponse = {
 const FDA_ENDPOINT = "https://api.fda.gov/food/enforcement.json";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-export const FALLBACK_RECALLS: RecallItem[] = [
-  {
-    id: "sample-cucumber-1",
-    eventId: "",
-    title: "Organic whole cucumbers",
-    classification: "Class I",
-    reason: "Possible Salmonella contamination",
-    firm: "FreshRidge Organic, SunHarvest Local",
-    productDescription: "2-count wrapped packs and loose bulk organic whole cucumbers.",
-    distribution: "Georgia and Southeast",
-    date: "Nov 3, 2026",
-    rawDate: "20261103",
-    codeInfo: "",
-    noticeUrl: "https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts",
-  },
-];
+/**
+ * Bundled fallback: a real capture of ongoing FDA food recalls
+ * (api.fda.gov/food/enforcement.json, 2026-12-06). Served only when the
+ * network fails AND there is no device cache.
+ */
+export function loadSampleRecalls(): RecallItem[] {
+  const raw = (sampleResponse as { results?: OpenFdaRecord[] }).results ?? [];
+  return dedupeByEvent(raw.map((record, index) => mapFdaRecord(record, index)));
+}
 
-function summarizeProduct(description: string): string {
+export function formatFdaDate(yyyymmdd: string): string {
+  if (!/^\d{8}$/.test(yyyymmdd)) return yyyymmdd || "Recent";
+  const year = yyyymmdd.slice(0, 4);
+  const monthIdx = Number(yyyymmdd.slice(4, 6)) - 1;
+  const day = Number(yyyymmdd.slice(6, 8));
+  const month = MONTHS[monthIdx] ?? "Jan";
+  return `${month} ${day}, ${year}`;
+}
+
+export function summarizeProduct(description: string): string {
   const clean = description
     .replace(/\s+/g, " ")
     .replace(/\//g, " ")
@@ -45,15 +49,6 @@ function summarizeProduct(description: string): string {
   const cut = clean.split(/(?:,\s*Net\s*Wt|\bNet\s*Wt\.?|;|\s+\(|\.\s+|\bUPC\b)/i)[0]?.trim() || clean;
   if (cut.length <= 55) return cut;
   return `${cut.slice(0, 52).trim()}...`;
-}
-
-function formatFdaDate(yyyymmdd: string): string {
-  if (!/^\d{8}$/.test(yyyymmdd)) return yyyymmdd || "Recent";
-  const year = yyyymmdd.slice(0, 4);
-  const monthIdx = Number(yyyymmdd.slice(4, 6)) - 1;
-  const day = Number(yyyymmdd.slice(6, 8));
-  const month = MONTHS[monthIdx] ?? "Jan";
-  return `${month} ${day}, ${year}`;
 }
 
 function summarizeDistribution(dist: string): string {
@@ -64,7 +59,7 @@ function summarizeDistribution(dist: string): string {
   return `${clean.slice(0, 37).trim()}...`;
 }
 
-function mapRecord(r: OpenFdaRecord, index: number): RecallItem {
+export function mapFdaRecord(r: OpenFdaRecord, index: number): RecallItem {
   const eventId = (r.event_id || "").trim();
   const rawDate = r.report_date || r.recall_initiation_date || "";
   const description = (r.product_description || "Food product").replace(/\s+/g, " ").trim();
@@ -72,6 +67,7 @@ function mapRecord(r: OpenFdaRecord, index: number): RecallItem {
   return {
     id: r.recall_number || eventId || `fda-${index}`,
     eventId,
+    source: "fda",
     title: summarizeProduct(description),
     classification: r.classification || "Class II",
     reason: (r.reason_for_recall || "Safety recall").replace(/\s+/g, " ").trim(),
@@ -87,10 +83,45 @@ function mapRecord(r: OpenFdaRecord, index: number): RecallItem {
   };
 }
 
+export function dedupeByEvent(items: RecallItem[]): RecallItem[] {
+  const seen = new Set<string>();
+  const out: RecallItem[] = [];
+  for (const item of items) {
+    const key = item.eventId.trim();
+    if (!key) {
+      out.push(item);
+      continue;
+    }
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out;
+}
+
+function sortRecalls(items: RecallItem[]): RecallItem[] {
+  return [...items].sort((a, b) => {
+    if (a.rawDate !== b.rawDate) return b.rawDate.localeCompare(a.rawDate);
+    if (a.classification === b.classification) return 0;
+    return a.classification === "Class I" ? -1 : 1;
+  });
+}
+
+export type RecallOrigin = "live" | "cache" | "sample";
+
+export type FetchRecallsResult = {
+  recalls: RecallItem[];
+  origin: RecallOrigin;
+};
+
+/**
+ * Fetches ongoing FDA recalls, newest first.
+ * Fallback chain: live fetch -> last good fetch on the device -> bundled sample.
+ */
 export async function fetchRecalls(
   stateName: string,
   stateCode: string
-): Promise<{ recalls: RecallItem[]; isLive: boolean }> {
+): Promise<FetchRecallsResult> {
   try {
     const search = `status:"Ongoing"+AND+classification:("Class I"+OR+"Class II")+AND+(distribution_pattern:${encodeURIComponent(
       stateName
@@ -106,24 +137,16 @@ export async function fetchRecalls(
     const raw = data.results ?? [];
     if (!raw.length) throw new Error("Empty FDA results");
 
-    const seenEvents = new Set<string>();
-    const deduped: RecallItem[] = [];
-
-    raw.forEach((record, index) => {
-      const eventKey = record.event_id?.trim() || `idx-${index}`;
-      if (seenEvents.has(eventKey)) return;
-      seenEvents.add(eventKey);
-      deduped.push(mapRecord(record, index));
-    });
-
-    deduped.sort((a, b) => {
-      if (a.rawDate !== b.rawDate) return b.rawDate.localeCompare(a.rawDate);
-      if (a.classification === b.classification) return 0;
-      return a.classification === "Class I" ? -1 : 1;
-    });
-
-    return { recalls: deduped.slice(0, 6), isLive: true };
+    const recalls = sortRecalls(dedupeByEvent(raw.map((record, index) => mapFdaRecord(record, index))));
+    await saveRecallsCache(recalls);
+    return { recalls, origin: "live" };
   } catch {
-    return { recalls: FALLBACK_RECALLS, isLive: false };
+    const cached = await loadRecallsCache();
+    if (cached) {
+      return { recalls: cached, origin: "cache" };
+    }
+    return { recalls: loadSampleRecalls(), origin: "sample" };
   }
 }
+
+export { loadRecallsCache, saveRecallsCache };

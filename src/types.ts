@@ -62,6 +62,7 @@ export type ShoppingListItem = {
 export type RecallItem = {
   id: string;
   eventId: string;
+  source: "fda" | "usda";
   title: string;
   classification: string;
   reason: string;
