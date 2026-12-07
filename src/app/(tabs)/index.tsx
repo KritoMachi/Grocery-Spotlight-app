@@ -51,6 +51,7 @@ export default function ShoppingListScreen() {
   const [newListName, setNewListName] = useState("");
   const [creating, setCreating] = useState(false);
   const [managing, setManaging] = useState(false);
+  const [listMenuOpen, setListMenuOpen] = useState(false);
   const month = getCurrentMonth();
 
   const listItems = selectedList?.items ?? [];
@@ -86,6 +87,18 @@ export default function ShoppingListScreen() {
     renameList(selectedListId, name);
     setNewListName("");
     setManaging(false);
+  };
+
+  const openManage = () => {
+    setListMenuOpen(false);
+    setNewListName("");
+    setManaging(true);
+  };
+
+  const openCreate = () => {
+    setListMenuOpen(false);
+    setNewListName("");
+    setCreating(true);
   };
 
   const openSwap = (itemName: string) => {
@@ -126,7 +139,19 @@ export default function ShoppingListScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader title="Shopping list" chip={chip} />
+      <ScreenHeader
+        title="Shopping list"
+        chip={chip}
+        right={
+          <Pressable
+            onPress={openManage}
+            accessibilityLabel="Manage list"
+            style={({ pressed }) => [styles.manageBtn, pressed && styles.pressed]}
+          >
+            <Text style={styles.manageBtnText}>⚙ Manage</Text>
+          </Pressable>
+        }
+      />
 
       <View style={styles.addWrap}>
         <View style={styles.addBar}>
@@ -164,42 +189,45 @@ export default function ShoppingListScreen() {
       </View>
 
       <View style={styles.listPicker}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-          {lists.map((l) => {
-            const selected = l.id === selectedListId;
-            return (
-              <View key={l.id} style={[styles.chipGroup, selected && styles.chipGroupSelected]}>
+        <Pressable
+          onPress={() => setListMenuOpen((v) => !v)}
+          style={({ pressed }) => [styles.dropdown, pressed && styles.pressed]}
+        >
+          <Text style={styles.dropdownText}>{selectedList?.name ?? "My List"}</Text>
+          <Text style={styles.dropdownCaret}>{listMenuOpen ? "▲" : "▼"}</Text>
+        </Pressable>
+        {listMenuOpen ? (
+          <View style={styles.dropdownMenu}>
+            {lists.map((l) => {
+              const selected = l.id === selectedListId;
+              return (
                 <Pressable
-                  onPress={() => selectList(l.id)}
-                  style={({ pressed }) => [styles.chip, selected && styles.chipSelected, pressed && styles.pressed]}
+                  key={l.id}
+                  onPress={() => {
+                    selectList(l.id);
+                    setListMenuOpen(false);
+                  }}
+                  style={({ pressed }) => [
+                    styles.dropdownItem,
+                    selected && styles.dropdownItemSelected,
+                    pressed && styles.pressed,
+                  ]}
                 >
-                  <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{l.name}</Text>
+                  <Text style={[styles.dropdownItemText, selected && styles.dropdownItemTextSelected]}>
+                    {l.name}
+                  </Text>
+                  {selected ? <Text style={styles.dropdownCheck}>✓</Text> : null}
                 </Pressable>
-                {selected ? (
-                  <Pressable
-                    onPress={() => {
-                      setNewListName("");
-                      setManaging(true);
-                    }}
-                    hitSlop={6}
-                    style={({ pressed }) => [styles.chipDot, pressed && styles.pressed]}
-                  >
-                    <Text style={styles.chipDotText}>⋯</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            );
-          })}
-          <Pressable
-            onPress={() => {
-              setNewListName("");
-              setCreating(true);
-            }}
-            style={({ pressed }) => [styles.chip, styles.chipAdd, pressed && styles.pressed]}
-          >
-            <Text style={styles.chipTextAdd}>+ New list</Text>
-          </Pressable>
-        </ScrollView>
+              );
+            })}
+            <Pressable
+              onPress={openCreate}
+              style={({ pressed }) => [styles.dropdownItem, styles.dropdownItemAdd, pressed && styles.pressed]}
+            >
+              <Text style={styles.dropdownItemAddText}>+ New list…</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
 
       {creating ? (
@@ -506,54 +534,83 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingRight: 20,
   },
-  chip: {
+  manageBtn: {
     backgroundColor: colors.mint,
     borderRadius: 99,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderWidth: 1,
     borderColor: colors.line,
   },
-  chipGroup: {
+  manageBtnText: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: colors.forest,
+  },
+  dropdown: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  chipGroupSelected: {
-    // selected chip + its manage button share the forest background
-  },
-  chipDot: {
-    marginLeft: 4,
-    backgroundColor: colors.forest,
+    justifyContent: "space-between",
+    backgroundColor: colors.mint,
     borderRadius: 99,
-    width: 22,
-    height: 22,
-    alignItems: "center",
-    justifyContent: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
-  chipDotText: {
-    fontSize: 14,
+  dropdownText: {
+    flex: 1,
+    fontSize: 15,
     fontWeight: "700",
-    color: colors.paper,
-    lineHeight: 16,
+    color: colors.ink,
   },
-  chipSelected: {
-    backgroundColor: colors.forest,
-    borderColor: colors.forest,
+  dropdownCaret: {
+    marginLeft: 8,
+    fontSize: 11,
+    color: colors.forest,
   },
-  chipText: {
-    fontSize: 13,
+  dropdownMenu: {
+    marginTop: 6,
+    backgroundColor: colors.paper,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.line,
+    overflow: "hidden",
+  },
+  dropdownItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
+  },
+  dropdownItemSelected: {
+    backgroundColor: colors.mint,
+  },
+  dropdownItemText: {
+    flex: 1,
+    fontSize: 15,
     fontWeight: "600",
     color: colors.ink,
   },
-  chipTextSelected: {
-    color: colors.paper,
+  dropdownItemTextSelected: {
+    color: colors.forest,
+    fontWeight: "700",
   },
-  chipAdd: {
-    backgroundColor: "transparent",
-    borderColor: colors.forest,
+  dropdownCheck: {
+    marginLeft: 8,
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.forest,
   },
-  chipTextAdd: {
-    fontSize: 13,
+  dropdownItemAdd: {
+    backgroundColor: colors.mint,
+  },
+  dropdownItemAddText: {
+    flex: 1,
+    fontSize: 15,
     fontWeight: "700",
     color: colors.forest,
   },

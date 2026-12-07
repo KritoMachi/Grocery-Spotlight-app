@@ -8,10 +8,12 @@ export function ScreenHeader({
   title,
   chip,
   onBack,
+  right,
 }: {
   title: string;
   chip?: string;
   onBack?: () => void;
+  right?: React.ReactNode;
 }) {
   return (
     <View style={styles.header}>
@@ -32,6 +34,7 @@ export function ScreenHeader({
           <Text style={styles.chipText}>{chip}</Text>
         </View>
       ) : null}
+      {right}
     </View>
   );
 }
