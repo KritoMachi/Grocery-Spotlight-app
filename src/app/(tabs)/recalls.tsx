@@ -15,7 +15,7 @@ export default function RecallsScreen() {
     recallsOrigin,
     recallsSavedAt,
     refreshRecalls,
-    listItems,
+    lists,
     swaps,
     toast,
     clearToast,
@@ -65,9 +65,10 @@ export default function RecallsScreen() {
           </View>
         ) : (
           recalls.map((recall) => {
-            const matchedList = listItems.find(
-              (li) => !li.checked && findMatchingRecall(li.name, [recall])
-            );
+            const match = lists
+              .flatMap((l) => l.items.map((li) => ({ item: li, listName: l.name })))
+              .find(({ item }) => !item.checked && findMatchingRecall(item.name, [recall]));
+            const matchedList = match?.item;
             const swapKey = matchedList?.name || recall.title;
             const chosen = swaps[swapKey] || swaps[recall.title];
             const isClassOne = recall.classification === "Class I";
@@ -80,7 +81,16 @@ export default function RecallsScreen() {
                       label={recall.classification}
                       variant={isClassOne ? "alert" : "warn"}
                     />
-                    {matchedList ? <StatusPill label="On your list" variant="squash" /> : null}
+                    {matchedList ? (
+                      <StatusPill
+                        label={
+                          lists.length > 1
+                            ? `On your list (in ${match!.listName})`
+                            : "On your list"
+                        }
+                        variant="squash"
+                      />
+                    ) : null}
                   </View>
                   <Text style={styles.date}>{recall.date}</Text>
                 </View>

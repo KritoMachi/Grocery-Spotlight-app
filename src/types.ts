@@ -56,7 +56,14 @@ export type ShoppingListItem = {
   id: string;
   name: string;
   checked: boolean;
+  favorite?: boolean;
   swappedTo?: string;
+};
+
+export type ShoppingList = {
+  id: string;
+  name: string;
+  items: ShoppingListItem[];
 };
 
 export type RecallItem = {

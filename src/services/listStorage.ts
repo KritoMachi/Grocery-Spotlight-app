@@ -1,0 +1,75 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import type { ShoppingListItem, ShoppingList } from "@/types";
+
+const STORAGE_KEY = "lists-v1";
+
+/**
+ * The single persisted document for all shopping lists.
+ * One doc (not per-list keys) so it ports to one Firestore doc/collection later.
+ */
+export type ListsDoc = {
+  selectedListId: string;
+  lists: ShoppingList[];
+  /** True once the starter items have been folded into a "My List". */
+  migrated: boolean;
+};
+
+export interface ListStorage {
+  load(): Promise<ListsDoc | null>;
+  save(doc: ListsDoc): Promise<void>;
+}
+
+function isValidList(value: unknown): value is ShoppingList {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    typeof (value as ShoppingList).id === "string" &&
+    typeof (value as ShoppingList).name === "string" &&
+    Array.isArray((value as ShoppingList).items)
+  );
+}
+
+function isValidDoc(value: unknown): value is ListsDoc {
+  if (value === null || typeof value !== "object") return false;
+  const doc = value as ListsDoc;
+  return (
+    typeof doc.selectedListId === "string" &&
+    Array.isArray(doc.lists) &&
+    doc.lists.length > 0 &&
+    doc.lists.every(isValidList) &&
+    typeof doc.migrated === "boolean"
+  );
+}
+
+export class AsyncStorageListStorage implements ListStorage {
+  async load(): Promise<ListsDoc | null> {
+    try {
+      const raw = await AsyncStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const parsed: unknown = JSON.parse(raw);
+      return isValidDoc(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async save(doc: ListsDoc): Promise<void> {
+    try {
+      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(doc));
+    } catch {
+      // A storage failure shouldn't crash a list mutation; the in-memory state is source of truth.
+    }
+  }
+}
+
+/**
+ * One-time migration: fold a flat list of starter items into a default "My List".
+ * The caller stores a `migrated: true` flag so this only ever runs once.
+ */
+export function migrateLegacyList(items: ShoppingListItem[]): ShoppingList {
+  return {
+    id: "list-my",
+    name: "My List",
+    items,
+  };
+}

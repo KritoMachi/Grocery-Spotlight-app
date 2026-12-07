@@ -16,7 +16,7 @@ const ACTION_STEPS = [
 
 export default function RecallNoticeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { recalls, swaps, listItems, prices } = useAppState();
+  const { recalls, swaps, lists, prices } = useAppState();
 
   const recallId = Array.isArray(id) ? id[0] : id;
   const recall = recalls.find((r) => r.id === recallId) ?? recalls[0];
@@ -29,9 +29,10 @@ export default function RecallNoticeScreen() {
     );
   }
 
-  const matchedList = listItems.find(
-    (li) => !li.checked && findMatchingRecall(li.name, [recall])
-  );
+  const match = lists
+    .flatMap((l) => l.items.map((li) => ({ item: li, listName: l.name })))
+    .find(({ item }) => !item.checked && findMatchingRecall(item.name, [recall]));
+  const matchedList = match?.item;
   const swapKey = matchedList?.name || recall.title;
   const chosen = swaps[swapKey] || swaps[recall.title];
   const topOption = getRecallSwapOptions(recall, getCurrentMonth(), recalls, prices)[0];
@@ -95,6 +96,19 @@ export default function RecallNoticeScreen() {
           <Text style={styles.officialLink}>Official FDA notice ↗</Text>
         </Pressable>
 
+        {matchedList ? (
+          <View style={styles.onListRow}>
+            <StatusPill
+              label={
+                lists.length > 1
+                  ? `On your list (in ${match!.listName})`
+                  : "On your list"
+              }
+              variant="squash"
+            />
+          </View>
+        ) : null}
+
         <SectionTitle>Safer alternative</SectionTitle>
         {chosen ? (
           <StatusPill label={`Swapped to ${formatSubstituteLabel(chosen)}`} variant="peak" />
@@ -128,6 +142,9 @@ const styles = StyleSheet.create({
     paddingTop: 4,
     paddingBottom: 24,
     gap: 12,
+  },
+  onListRow: {
+    flexDirection: "row",
   },
   alertCard: {
     backgroundColor: colors.tomatoTint,

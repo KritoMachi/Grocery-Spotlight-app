@@ -177,3 +177,17 @@ export function CloseIcon({ color = colors.muted, size = 15 }: IconProps) {
     </Svg>
   );
 }
+
+export function StarIcon({ color = colors.muted, size = 18, filled = false }: IconProps & { filled?: boolean }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.9z"
+        fill={filled ? color : "none"}
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
