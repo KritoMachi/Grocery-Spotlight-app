@@ -36,6 +36,14 @@ export type PriceInfo = {
   label: string;
   period: string;
   changePct: number | null;
+  history?: PricePoint[];
+};
+
+export type PricePoint = {
+  year: number;
+  month: number;
+  label: string;
+  value: number;
 };
 
 export type SwapOption = {

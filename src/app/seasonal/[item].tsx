@@ -3,9 +3,11 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PillButton, ScreenHeader, SectionTitle, StatusPill } from "@/components/UI";
+import { PriceTrendChart } from "@/components/PriceTrendChart";
 import { useAppState } from "@/context/AppStateContext";
 import { getCurrentMonth, getSeasonState, matchProduce } from "@/data/georgiaCalendar";
 import { estimatePriceTrend } from "@/services/pricePrediction";
+import { forecastPrice } from "@/services/priceForecast";
 import { colors, fonts } from "@/theme";
 
 const STATE_LABELS = {
@@ -33,6 +35,7 @@ export default function SeasonalDetailScreen() {
   const state = getSeasonState(produce, getCurrentMonth());
   const price = produce.blsSeriesId ? prices[produce.blsSeriesId] : undefined;
   const trend = estimatePriceTrend(state, price);
+  const forecast = price?.history ? forecastPrice(price.history, state) : null;
   const added = isOnList(produce.name);
   const variant = state === "out_of_season" ? "off" : state === "ending_soon" ? "warn" : "peak";
 
@@ -51,6 +54,7 @@ export default function SeasonalDetailScreen() {
         <View style={styles.card}>
           <Text style={styles.trend}>{trend.label}</Text>
           <Text style={styles.detail}>{trend.detail}</Text>
+          {forecast ? <PriceTrendChart forecast={forecast} /> : null}
           {price ? <Text style={styles.price}>Current reference: {price.label} · {price.period}</Text> : <Text style={styles.price}>No BLS reference price is available for this item yet.</Text>}
           <Text style={styles.source}>MVP estimate based on Georgia seasonality and available BLS year-over-year data.</Text>
         </View>
