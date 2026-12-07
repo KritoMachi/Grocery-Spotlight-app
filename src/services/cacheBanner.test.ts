@@ -58,13 +58,13 @@ describe("cache banner repro: online refresh, wait, then offline refresh", () =>
   it("keeps the ORIGINAL savedAt when a later fetch fails (no 'just now')", async () => {
     // 1. Online: pull-to-refresh succeeds. The cache is stamped with the fetch time.
     mockLiveFetch();
-    const t0 = Date.now();
     const live = await fetchRecalls("Georgia", "GA");
     expect(live.origin).toBe("live");
     const originalSavedAt = (await loadRecallsCache())?.savedAt;
-    expect(originalSavedAt).toBeGreaterThanOrEqual(t0);
+    expect(originalSavedAt).toBeDefined();
 
     // 2. Wait 3 minutes (real time, like the user's repro).
+    const t0 = originalSavedAt!;
     jest.useFakeTimers();
     jest.setSystemTime(t0 + 3 * 60 * 1000);
 

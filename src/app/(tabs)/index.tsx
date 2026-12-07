@@ -19,12 +19,12 @@ import {
 } from "@/components/UI";
 import { formatSubstituteLabel, useAppState } from "@/context/AppStateContext";
 import {
-  GEORGIA_PRODUCE,
   getCurrentMonth,
   getSeasonState,
   matchProduce,
 } from "@/data/georgiaCalendar";
 import { findMatchingRecall } from "@/data/swaps";
+import { buildSuggestionPool, suggestItems } from "@/services/suggestions";
 import { colors, fonts } from "@/theme";
 
 export default function ShoppingListScreen() {
@@ -41,7 +41,6 @@ export default function ShoppingListScreen() {
     removeListItem,
     toggleFavorite,
     clearChecked,
-    isOnList,
     recalls,
     prices,
     toast,
@@ -54,17 +53,11 @@ export default function ShoppingListScreen() {
   const [listMenuOpen, setListMenuOpen] = useState(false);
   const month = getCurrentMonth();
 
-  const listItems = selectedList?.items ?? [];
-
-  const suggestions = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    return GEORGIA_PRODUCE.filter(
-      (p) =>
-        !isOnList(p.name) &&
-        (p.name.toLowerCase().includes(q) || p.aliases.some((a) => a.toLowerCase().includes(q)))
-    ).slice(0, 4);
-  }, [query, isOnList]);
+  const suggestionPool = useMemo(() => buildSuggestionPool(), []);
+  const suggestions = useMemo(
+    () => suggestItems(query, suggestionPool, (selectedList?.items ?? []).map((i) => i.name)),
+    [query, suggestionPool, selectedList]
+  );
 
   const handleAdd = (text?: string) => {
     const val = (text ?? query).trim();
@@ -111,6 +104,7 @@ export default function ShoppingListScreen() {
     router.push({ pathname: "/recall/[id]", params: { id: recallId } });
   };
 
+  const listItems = selectedList?.items ?? [];
   const unchecked = listItems.filter((i) => !i.checked);
   const checked = listItems.filter((i) => i.checked);
   const favorites = unchecked.filter((i) => i.favorite);
@@ -158,7 +152,7 @@ export default function ShoppingListScreen() {
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Add produce..."
+            placeholder="Add an item..."
             placeholderTextColor={colors.muted}
             returnKeyType="done"
             onSubmitEditing={() => handleAdd()}
@@ -175,13 +169,13 @@ export default function ShoppingListScreen() {
 
         {suggestions.length > 0 ? (
           <View style={styles.suggestRow}>
-            {suggestions.map((s) => (
+            {suggestions.map((name) => (
               <Pressable
-                key={s.id}
-                onPress={() => handleAdd(s.name)}
+                key={name}
+                onPress={() => handleAdd(name)}
                 style={({ pressed }) => [styles.suggestPill, pressed && styles.pressed]}
               >
-                <Text style={styles.suggestText}>+ {s.name}</Text>
+                <Text style={styles.suggestText}>+ {name}</Text>
               </Pressable>
             ))}
           </View>

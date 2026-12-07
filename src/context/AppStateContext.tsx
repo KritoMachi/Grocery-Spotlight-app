@@ -172,6 +172,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     (item: { name: string; quantity?: string }) => {
       const trimmed = item.name.trim();
       if (!trimmed || !selectedList) return;
+      // Produce names resolve to the curated entry (keeps season/price/swap);
+      // anything else is added as a plain item, so any name works.
       const matched = matchProduce(trimmed);
       const displayName = matched ? matched.name : trimmed;
 
