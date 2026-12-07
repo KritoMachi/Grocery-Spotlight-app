@@ -32,7 +32,7 @@ describe("AsyncStorageListStorage", () => {
   it("round-trips a saved document", async () => {
     const doc: ListsDoc = {
       selectedListId: "list-2",
-      lists: [makeList("list-1", "My List", [makeItem("a", "Tomatoes")]), makeList("list-2", "Party")],
+      lists: [makeList("list-1", "Default List", [makeItem("a", "Tomatoes")]), makeList("list-2", "Party")],
       migrated: true,
     };
     await storage.save(doc);
@@ -56,10 +56,10 @@ describe("AsyncStorageListStorage", () => {
 });
 
 describe("migrateLegacyList", () => {
-  it("wraps starter items in a 'My List' with a stable id", () => {
+  it("wraps starter items in a 'Default List' with a stable id", () => {
     const items = [makeItem("init-1", "Collard greens"), makeItem("init-2", "Sweet potatoes")];
     const list = migrateLegacyList(items);
-    expect(list.name).toBe("My List");
+    expect(list.name).toBe("Default List");
     expect(list.id).toBe("list-my");
     expect(list.items).toEqual(items);
   });
@@ -72,7 +72,7 @@ describe("migrateLegacyList", () => {
 
   it("produces an empty (but valid) list for empty input", () => {
     const list = migrateLegacyList([]);
-    expect(list.name).toBe("My List");
+    expect(list.name).toBe("Default List");
     expect(list.items).toEqual([]);
   });
 });

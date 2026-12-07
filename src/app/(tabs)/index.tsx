@@ -193,7 +193,7 @@ export default function ShoppingListScreen() {
           onPress={() => setListMenuOpen((v) => !v)}
           style={({ pressed }) => [styles.dropdown, pressed && styles.pressed]}
         >
-          <Text style={styles.dropdownText}>{selectedList?.name ?? "My List"}</Text>
+          <Text style={styles.dropdownText}>{selectedList?.name ?? "Default List"}</Text>
           <Text style={styles.dropdownCaret}>{listMenuOpen ? "▲" : "▼"}</Text>
         </Pressable>
         {listMenuOpen ? (

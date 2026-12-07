@@ -10,7 +10,7 @@ const STORAGE_KEY = "lists-v1";
 export type ListsDoc = {
   selectedListId: string;
   lists: ShoppingList[];
-  /** True once the starter items have been folded into a "My List". */
+  /** True once the starter items have been folded into a "Default List". */
   migrated: boolean;
 };
 
@@ -63,13 +63,13 @@ export class AsyncStorageListStorage implements ListStorage {
 }
 
 /**
- * One-time migration: fold a flat list of starter items into a default "My List".
+ * One-time migration: fold a flat list of starter items into a default "Default List".
  * The caller stores a `migrated: true` flag so this only ever runs once.
  */
 export function migrateLegacyList(items: ShoppingListItem[]): ShoppingList {
   return {
     id: "list-my",
-    name: "My List",
+    name: "Default List",
     items,
   };
 }

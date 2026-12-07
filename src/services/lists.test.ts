@@ -22,7 +22,7 @@ beforeEach(() => {
 
 describe("lists document: create / rename / delete / switch", () => {
   it("creates a new list and selects it", async () => {
-    const doc: ListsDoc = { selectedListId: "list-my", lists: [makeList("list-my", "My List")], migrated: true };
+    const doc: ListsDoc = { selectedListId: "list-my", lists: [makeList("list-my", "Default List")], migrated: true };
     await storage.save(doc);
 
     const newList = makeList("list-2", "Party");
@@ -32,11 +32,11 @@ describe("lists document: create / rename / delete / switch", () => {
     const loaded = await storage.load();
     expect(loaded?.lists).toHaveLength(2);
     expect(loaded?.selectedListId).toBe("list-2");
-    expect(loaded?.lists.map((l) => l.name)).toEqual(["My List", "Party"]);
+    expect(loaded?.lists.map((l) => l.name)).toEqual(["Default List", "Party"]);
   });
 
   it("renames a list in place", async () => {
-    const doc: ListsDoc = { selectedListId: "list-my", lists: [makeList("list-my", "My List")], migrated: true };
+    const doc: ListsDoc = { selectedListId: "list-my", lists: [makeList("list-my", "Default List")], migrated: true };
     await storage.save(doc);
     const renamed: ListsDoc = {
       ...doc,
@@ -61,7 +61,7 @@ describe("lists document: create / rename / delete / switch", () => {
   });
 
   it("refuses to delete the last list", async () => {
-    const doc: ListsDoc = { selectedListId: "list-my", lists: [makeList("list-my", "My List")], migrated: true };
+    const doc: ListsDoc = { selectedListId: "list-my", lists: [makeList("list-my", "Default List")], migrated: true };
     await storage.save(doc);
     // The guard lives in the context; here we assert the doc invariant a single-list doc must keep.
     const single = (await storage.load())!;
@@ -135,7 +135,7 @@ describe("favorites + cross-list recall matching", () => {
 });
 
 describe("first-run migration", () => {
-  it("folds starter items into 'My List' exactly once", async () => {
+  it("folds starter items into 'Default List' exactly once", async () => {
     // First run: no stored doc.
     expect(await storage.load()).toBeNull();
 
@@ -145,9 +145,9 @@ describe("first-run migration", () => {
     await storage.load(); // would be null
     await storage.save(doc);
 
-    // Second run: the saved doc wins; migration must not re-run (no duplicate "My List").
+    // Second run: the saved doc wins; migration must not re-run (no duplicate "Default List").
     const reloaded = await storage.load();
-    expect(reloaded?.lists.filter((l) => l.name === "My List")).toHaveLength(1);
+    expect(reloaded?.lists.filter((l) => l.name === "Default List")).toHaveLength(1);
     expect(reloaded?.lists[0].items).toHaveLength(2);
   });
 });

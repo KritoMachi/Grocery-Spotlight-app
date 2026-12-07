@@ -77,7 +77,7 @@ function newId(prefix: string) {
 }
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
-  // First run: no saved doc, so start from the starter items folded into "My List".
+  // First run: no saved doc, so start from the starter items folded into "Default List".
   const [lists, setLists] = useState<ShoppingList[]>(() => [migrateLegacyList(STARTER_ITEMS)]);
   const [selectedListId, setSelectedListId] = useState<string>(() => "list-my");
   const [toast, setToast] = useState<string | null>(null);
