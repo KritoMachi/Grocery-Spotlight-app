@@ -49,6 +49,7 @@ export default function ShoppingListScreen() {
   } = useAppState();
   const [query, setQuery] = useState("");
   const [newListName, setNewListName] = useState("");
+  const [creating, setCreating] = useState(false);
   const [managing, setManaging] = useState(false);
   const month = getCurrentMonth();
 
@@ -75,6 +76,14 @@ export default function ShoppingListScreen() {
     const name = newListName.trim();
     if (!name) return;
     createList(name);
+    setNewListName("");
+    setCreating(false);
+  };
+
+  const handleRename = () => {
+    const name = newListName.trim();
+    if (!name) return;
+    renameList(selectedListId, name);
     setNewListName("");
     setManaging(false);
   };
@@ -159,17 +168,33 @@ export default function ShoppingListScreen() {
           {lists.map((l) => {
             const selected = l.id === selectedListId;
             return (
-              <Pressable
-                key={l.id}
-                onPress={() => selectList(l.id)}
-                style={({ pressed }) => [styles.chip, selected && styles.chipSelected, pressed && styles.pressed]}
-              >
-                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{l.name}</Text>
-              </Pressable>
+              <View key={l.id} style={[styles.chipGroup, selected && styles.chipGroupSelected]}>
+                <Pressable
+                  onPress={() => selectList(l.id)}
+                  style={({ pressed }) => [styles.chip, selected && styles.chipSelected, pressed && styles.pressed]}
+                >
+                  <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{l.name}</Text>
+                </Pressable>
+                {selected ? (
+                  <Pressable
+                    onPress={() => {
+                      setNewListName("");
+                      setManaging(true);
+                    }}
+                    hitSlop={6}
+                    style={({ pressed }) => [styles.chipDot, pressed && styles.pressed]}
+                  >
+                    <Text style={styles.chipDotText}>⋯</Text>
+                  </Pressable>
+                ) : null}
+              </View>
             );
           })}
           <Pressable
-            onPress={() => setManaging(true)}
+            onPress={() => {
+              setNewListName("");
+              setCreating(true);
+            }}
             style={({ pressed }) => [styles.chip, styles.chipAdd, pressed && styles.pressed]}
           >
             <Text style={styles.chipTextAdd}>+ New list</Text>
@@ -177,32 +202,42 @@ export default function ShoppingListScreen() {
         </ScrollView>
       </View>
 
-      {managing ? (
+      {creating ? (
         <View style={styles.manageCard}>
-          <Text style={styles.manageTitle}>Manage {selectedList?.name ?? ""}</Text>
+          <Text style={styles.manageTitle}>New list</Text>
           <View style={styles.manageRow}>
             <TextInput
               value={newListName}
               onChangeText={setNewListName}
-              placeholder={lists.length > 1 ? "Rename this list..." : "Name your first list..."}
+              placeholder="Name your list..."
               placeholderTextColor={colors.muted}
               returnKeyType="done"
               onSubmitEditing={handleCreate}
               style={styles.manageInput}
             />
-            <PillButton
-              label={lists.length > 1 ? "Rename" : "Create"}
-              small
-              onPress={() => {
-                if (lists.length > 1) {
-                  renameList(selectedListId, newListName);
-                  setNewListName("");
-                  setManaging(false);
-                } else {
-                  handleCreate();
-                }
-              }}
+            <PillButton label="Create" small onPress={handleCreate} />
+          </View>
+          <View style={styles.manageRow}>
+            <PillButton label="Cancel" small variant="light" onPress={() => setCreating(false)} />
+          </View>
+        </View>
+      ) : null}
+
+      {managing ? (
+        <View style={styles.manageCard}>
+          <Text style={styles.manageTitle}>Manage {selectedList?.name ?? ""}</Text>
+          <View style={styles.manageRow}>
+            <Text style={styles.manageLabel}>Rename</Text>
+            <TextInput
+              value={newListName}
+              onChangeText={setNewListName}
+              placeholder={selectedList?.name ?? ""}
+              placeholderTextColor={colors.muted}
+              returnKeyType="done"
+              onSubmitEditing={handleRename}
+              style={styles.manageInput}
             />
+            <PillButton label="Save" small onPress={handleRename} />
           </View>
           {lists.length > 1 ? (
             <View style={styles.manageRow}>
@@ -479,6 +514,28 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
   },
+  chipGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  chipGroupSelected: {
+    // selected chip + its manage button share the forest background
+  },
+  chipDot: {
+    marginLeft: 4,
+    backgroundColor: colors.forest,
+    borderRadius: 99,
+    width: 22,
+    height: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  chipDotText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.paper,
+    lineHeight: 16,
+  },
   chipSelected: {
     backgroundColor: colors.forest,
     borderColor: colors.forest,
@@ -510,6 +567,11 @@ const styles = StyleSheet.create({
   manageTitle: {
     fontSize: 15,
     fontWeight: "700",
+    color: colors.ink,
+  },
+  manageLabel: {
+    fontSize: 14,
+    fontWeight: "600",
     color: colors.ink,
   },
   manageRow: {
