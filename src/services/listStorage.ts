@@ -42,9 +42,15 @@ function isValidDoc(value: unknown): value is ListsDoc {
 }
 
 export class AsyncStorageListStorage implements ListStorage {
+  private readonly key: string;
+
+  constructor(key = STORAGE_KEY) {
+    this.key = key;
+  }
+
   async load(): Promise<ListsDoc | null> {
     try {
-      const raw = await AsyncStorage.getItem(STORAGE_KEY);
+      const raw = await AsyncStorage.getItem(this.key);
       if (!raw) return null;
       const parsed: unknown = JSON.parse(raw);
       return isValidDoc(parsed) ? parsed : null;
@@ -55,7 +61,7 @@ export class AsyncStorageListStorage implements ListStorage {
 
   async save(doc: ListsDoc): Promise<void> {
     try {
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(doc));
+      await AsyncStorage.setItem(this.key, JSON.stringify(doc));
     } catch {
       // A storage failure shouldn't crash a list mutation; the in-memory state is source of truth.
     }

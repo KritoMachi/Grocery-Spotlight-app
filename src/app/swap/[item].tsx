@@ -9,14 +9,21 @@ import { colors, fonts } from "@/theme";
 
 export default function SwapDetailScreen() {
   const { item } = useLocalSearchParams<{ item: string }>();
-  const { swaps, setSwap, removeSwap, recalls, prices } = useAppState();
+  const { swaps, setSwap, removeSwap, addToList, isOnList, recalls, prices } = useAppState();
 
   const itemName = Array.isArray(item) ? item[0] : item || "Acorn squash";
   const group = getSwapGroup(itemName, recalls, prices);
   const chosen = swaps[group.item] || swaps[itemName];
+  const itemIsOnList = isOnList(itemName);
 
   const handlePick = (substitute: string) => {
-    setSwap(itemName, substitute);
+    if (itemIsOnList) {
+      setSwap(itemName, substitute);
+    } else {
+      // Seasonal items can be swapped before they are on a list. In that case,
+      // add the selected substitute directly so the action has a visible result.
+      addToList({ name: substitute });
+    }
     router.back();
   };
 
@@ -60,7 +67,7 @@ export default function SwapDetailScreen() {
                 {opt.priceLabel ? `${opt.note} · ${opt.priceLabel}` : opt.note}
               </Text>
               <PillButton
-                label={picked ? "Using this instead" : "Use this instead"}
+                label={picked ? "Using this instead" : itemIsOnList ? "Use this instead" : "Add this to list"}
                 variant={picked ? "done" : "primary"}
                 onPress={() => handlePick(opt.name)}
               />

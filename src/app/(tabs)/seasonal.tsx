@@ -1,5 +1,5 @@
-import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useMemo, useState } from "react";
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -8,7 +8,6 @@ import {
   ScreenHeader,
   SectionTitle,
   StatusPill,
-  ToastBanner,
 } from "@/components/UI";
 import { formatSubstituteLabel, useAppState } from "@/context/AppStateContext";
 import {
@@ -20,8 +19,16 @@ import {
 } from "@/data/georgiaCalendar";
 import { colors, fonts } from "@/theme";
 
+const STATE_LABELS = {
+  peak: "Peak season",
+  in_season: "In season",
+  ending_soon: "Ending soon",
+  out_of_season: "Out of season",
+} as const;
+
 export default function SeasonalScreen() {
-  const { addListItem, isOnList, swaps, prices, toast, clearToast } = useAppState();
+  const { addListItem, isOnList, swaps, prices, clearToast } = useAppState();
+  const [query, setQuery] = useState("");
   const month = getCurrentMonth();
   const region = getRegionHeader(month);
   const weeklyPick = getWeeklyPick(month);
@@ -36,13 +43,24 @@ export default function SeasonalScreen() {
     (p) => getSeasonState(p, month) === "ending_soon"
   );
 
-  const outOfSeason = GEORGIA_PRODUCE.filter(
-    (p) => getSeasonState(p, month) === "out_of_season"
-  ).slice(0, 6);
+  const outOfSeason = GEORGIA_PRODUCE.filter((p) => getSeasonState(p, month) === "out_of_season");
+
+  const searchResults = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    if (!normalized) return [];
+    return GEORGIA_PRODUCE.filter((item) =>
+      [item.name, ...item.aliases].some((name) => name.toLowerCase().includes(normalized))
+    );
+  }, [query]);
 
   const openSwap = (item: string) => {
     clearToast();
     router.push({ pathname: "/swap/[item]", params: { item } });
+  };
+
+  const openDetails = (item: string) => {
+    clearToast();
+    router.push({ pathname: "/seasonal/[item]", params: { item } });
   };
 
   const weeklyPrice = weeklyPick.blsSeriesId ? prices[weeklyPick.blsSeriesId] : undefined;
@@ -52,8 +70,43 @@ export default function SeasonalScreen() {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScreenHeader title="What's fresh" chip={region.chipLabel} />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {toast ? <ToastBanner message={toast} onDismiss={clearToast} /> : null}
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search produce..."
+          placeholderTextColor={colors.muted}
+          returnKeyType="search"
+          style={styles.searchInput}
+          accessibilityLabel="Search seasonal produce"
+        />
 
+        {query.trim() ? (
+          <>
+            <SectionTitle>Search results</SectionTitle>
+            <View style={styles.list}>
+              {searchResults.length > 0 ? searchResults.map((item, idx) => (
+                <ProduceRow
+                  key={item.id}
+                  icon={item.icon}
+                  title={item.name}
+                  subtitle={`${item.note} · ${STATE_LABELS[getSeasonState(item, month)]}`}
+                  divider={idx > 0}
+                  onPress={() => openDetails(item.name)}
+                  right={
+                    isOnList(item.name) ? (
+                      <StatusPill label="On list" variant="peak" />
+                    ) : (
+                      <PillButton label="+ List" small variant="light" onPress={() => addListItem(item.name)} />
+                    )
+                  }
+                />
+              )) : <Text style={styles.empty}>No produce matches that search.</Text>}
+            </View>
+          </>
+        ) : null}
+
+        {!query.trim() ? (
+        <>
         <View style={styles.pickCard}>
           <View style={styles.pickHeader}>
             <Text style={styles.pickTitle}>{weeklyPick.name}</Text>
@@ -63,6 +116,12 @@ export default function SeasonalScreen() {
             {weeklyPrice ? `${weeklyPick.note} · ${weeklyPrice.label}` : weeklyPick.note}
           </Text>
           <View style={styles.pickActions}>
+            <PillButton
+              label="View details"
+              small
+              variant="light"
+              onPress={() => openDetails(weeklyPick.name)}
+            />
             <PillButton
               label={weeklyAdded ? "On list" : "+ Add to list"}
               small
@@ -78,12 +137,13 @@ export default function SeasonalScreen() {
             const price = item.blsSeriesId ? prices[item.blsSeriesId] : undefined;
             const added = isOnList(item.name);
             return (
-              <ProduceRow
+                <ProduceRow
                 key={item.id}
                 icon={item.icon}
                 title={item.name}
-                subtitle={price ? `${item.note} · ${price.label}` : item.note}
-                divider={idx > 0}
+                  subtitle={price ? `${item.note} · ${price.label}` : item.note}
+                  divider={idx > 0}
+                  onPress={() => openDetails(item.name)}
                 right={
                   added ? (
                     <StatusPill label="On list" variant="peak" />
@@ -108,13 +168,13 @@ export default function SeasonalScreen() {
               {endingSoon.map((item, idx) => {
                 const chosen = swaps[item.name];
                 return (
-                  <ProduceRow
+                    <ProduceRow
                     key={item.id}
                     icon={item.icon}
                     title={item.name}
                     subtitle={chosen ? `Using ${formatSubstituteLabel(chosen)}` : item.note}
                     divider={idx > 0}
-                    onPress={() => openSwap(item.name)}
+                      onPress={() => openDetails(item.name)}
                     right={
                       chosen ? (
                         <StatusPill label="Swapped" variant="peak" />
@@ -131,7 +191,7 @@ export default function SeasonalScreen() {
 
         <SectionTitle>Out of season</SectionTitle>
         <View style={styles.list}>
-          {outOfSeason.map((item, idx) => {
+            {outOfSeason.map((item, idx) => {
             const chosen = swaps[item.name];
             const price = item.blsSeriesId ? prices[item.blsSeriesId] : undefined;
             const baseSub = price ? `Imported · ${price.label}` : "Imported right now";
@@ -142,7 +202,7 @@ export default function SeasonalScreen() {
                 title={item.name}
                 subtitle={chosen ? `Using ${formatSubstituteLabel(chosen)}` : baseSub}
                 divider={idx > 0}
-                onPress={() => openSwap(item.name)}
+                onPress={() => openDetails(item.name)}
                 right={
                   chosen ? (
                     <StatusPill label="Swapped" variant="peak" />
@@ -152,9 +212,11 @@ export default function SeasonalScreen() {
                 }
               />
             );
-          })}
-        </View>
-      </ScrollView>
+            })}
+          </View>
+          </>
+        ) : null}
+        </ScrollView>
     </SafeAreaView>
   );
 }
@@ -169,6 +231,21 @@ const styles = StyleSheet.create({
     paddingTop: 4,
     paddingBottom: 24,
     gap: 12,
+  },
+  searchInput: {
+    backgroundColor: colors.mint,
+    borderColor: colors.line,
+    borderRadius: 99,
+    borderWidth: 1,
+    color: colors.ink,
+    fontSize: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+  },
+  empty: {
+    color: colors.muted,
+    fontSize: 15,
+    padding: 16,
   },
   pickCard: {
     backgroundColor: colors.forest,

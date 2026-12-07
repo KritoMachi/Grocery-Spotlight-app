@@ -53,6 +53,20 @@ describe("AsyncStorageListStorage", () => {
     setMockStorageItem(STORAGE_KEY, JSON.stringify({ selectedListId: "x", lists: [], migrated: true }));
     await expect(storage.load()).resolves.toBeNull();
   });
+
+  it("keeps account-scoped list documents separate", async () => {
+    const accountA = new AsyncStorageListStorage("lists-v1-user-a");
+    const accountB = new AsyncStorageListStorage("lists-v1-user-b");
+    const doc: ListsDoc = {
+      selectedListId: "list-my",
+      lists: [makeList("list-my", "Default List", [makeItem("a", "Tomatoes")])],
+      migrated: true,
+    };
+
+    await accountA.save(doc);
+    await expect(accountA.load()).resolves.toEqual(doc);
+    await expect(accountB.load()).resolves.toBeNull();
+  });
 });
 
 describe("migrateLegacyList", () => {

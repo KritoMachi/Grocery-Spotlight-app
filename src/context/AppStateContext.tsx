@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { Alert } from "react-native";
@@ -11,6 +12,7 @@ import { getRegionHeader, matchProduce } from "@/data/georgiaCalendar";
 import { FALLBACK_PRICES, fetchBlsPrices } from "@/services/prices";
 import { fetchRecalls, type RecallOrigin } from "@/services/recalls";
 import { AsyncStorageListStorage, migrateLegacyList } from "@/services/listStorage";
+import { useAuth } from "@/context/AuthContext";
 import type { PriceInfo, RecallItem, ShoppingList } from "@/types";
 
 type AppState = {
@@ -27,6 +29,7 @@ type AppState = {
   removeListItem: (id: string) => void;
   toggleFavorite: (id: string) => void;
   clearChecked: () => void;
+  clearListData: () => void;
   isOnList: (name: string) => boolean;
   swaps: Record<string, string>;
   setSwap: (item: string, substitute: string) => void;
@@ -50,8 +53,6 @@ const STARTER_ITEMS = [
   { id: "init-5", name: "Acorn squash", checked: false },
   { id: "init-6", name: "Blueberries", checked: false },
 ];
-
-const listStorage = new AsyncStorageListStorage();
 
 const AppStateContext = createContext<AppState | null>(null);
 
@@ -77,8 +78,13 @@ function newId(prefix: string) {
 }
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const storageKey = user ? `lists-v1-user-${user.id}` : "lists-v1";
+  const listStorage = useMemo(() => new AsyncStorageListStorage(storageKey), [storageKey]);
+  const [hydratedStorageKey, setHydratedStorageKey] = useState<string | null>(null);
   // First run: no saved doc, so start from the starter items folded into "Default List".
   const [lists, setLists] = useState<ShoppingList[]>(() => [migrateLegacyList(STARTER_ITEMS)]);
+  const listsRef = useRef(lists);
   const [selectedListId, setSelectedListId] = useState<string>(() => "list-my");
   const [toast, setToast] = useState<string | null>(null);
   const [recalls, setRecalls] = useState<RecallItem[]>([]);
@@ -88,25 +94,40 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [prices, setPrices] = useState<Record<string, PriceInfo>>(FALLBACK_PRICES);
   const [pricesLive, setPricesLive] = useState(false);
 
+  useEffect(() => {
+    listsRef.current = lists;
+  }, [lists]);
+
   const region = getRegionHeader();
 
-  // Hydrate from the device on mount (once). A saved doc wins over the starter list.
+  // Hydrate the guest or account-specific document whenever auth ownership changes.
   useEffect(() => {
     let active = true;
     void listStorage.load().then((doc) => {
-      if (!active || !doc) return;
-      setLists(doc.lists);
-      setSelectedListId(doc.lists.some((l) => l.id === doc.selectedListId) ? doc.selectedListId : doc.lists[0].id);
+      if (!active) return;
+      if (doc) {
+        setLists(doc.lists);
+        setSelectedListId(doc.lists.some((l) => l.id === doc.selectedListId) ? doc.selectedListId : doc.lists[0].id);
+      } else if (user) {
+        // A newly created local account starts with the current guest list, then
+        // write-through saves it under the account's own key.
+        setSelectedListId((current) => listsRef.current.some((list) => list.id === current) ? current : listsRef.current[0].id);
+      } else {
+        setLists([migrateLegacyList(STARTER_ITEMS)]);
+        setSelectedListId("list-my");
+      }
+      setHydratedStorageKey(storageKey);
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [listStorage, storageKey, user]);
 
   // Write-through: persist the whole document whenever the lists or selection change.
   useEffect(() => {
+    if (hydratedStorageKey !== storageKey) return;
     void listStorage.save({ selectedListId, lists, migrated: true });
-  }, [lists, selectedListId]);
+  }, [hydratedStorageKey, listStorage, lists, selectedListId, storageKey]);
 
   const selectedList = lists.find((l) => l.id === selectedListId) ?? lists[0];
 
@@ -222,6 +243,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     updateList(selectedList.id, (items) => items.filter((item) => !item.checked));
   }, [selectedList, updateList]);
 
+  const clearListData = useCallback(() => {
+    const defaultList = migrateLegacyList([]);
+    setLists([defaultList]);
+    setSelectedListId(defaultList.id);
+    setToast(null);
+  }, []);
+
   // True if the item is in the SELECTED list (the seasonal tab's "On list" state uses this).
   const isOnList = useCallback(
     (name: string) =>
@@ -325,6 +353,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         removeListItem,
         toggleFavorite,
         clearChecked,
+        clearListData,
         isOnList,
         swaps,
         setSwap,

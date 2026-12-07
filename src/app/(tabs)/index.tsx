@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -7,9 +7,9 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { CheckIcon, CloseIcon, PlusIcon, StarIcon } from "@/components/Icons";
+import { CheckIcon, CloseIcon, PlusIcon } from "@/components/Icons";
 import {
   PillButton,
   ScreenHeader,
@@ -18,6 +18,7 @@ import {
   ToastBanner,
 } from "@/components/UI";
 import { formatSubstituteLabel, useAppState } from "@/context/AppStateContext";
+import { useAuth } from "@/context/AuthContext";
 import {
   getCurrentMonth,
   getSeasonState,
@@ -39,24 +40,41 @@ export default function ShoppingListScreen() {
     addToList,
     toggleListItem,
     removeListItem,
-    toggleFavorite,
     clearChecked,
     recalls,
     prices,
     toast,
     clearToast,
   } = useAppState();
+  const { user, isGuest, signOut } = useAuth();
   const [query, setQuery] = useState("");
   const [newListName, setNewListName] = useState("");
   const [creating, setCreating] = useState(false);
   const [managing, setManaging] = useState(false);
   const [listMenuOpen, setListMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const month = getCurrentMonth();
+  const guestList = lists.find((list) => list.id === "list-my") ?? lists[0];
+  const activeList = isGuest ? guestList : selectedList;
+  const visibleLists = isGuest && guestList ? [guestList] : lists;
+
+  useEffect(() => {
+    if (isGuest && guestList && selectedListId !== guestList.id) {
+      selectList(guestList.id);
+    }
+  }, [guestList, isGuest, selectedListId, selectList]);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      clearToast();
+      return () => clearToast();
+    }, [clearToast])
+  );
 
   const suggestionPool = useMemo(() => buildSuggestionPool(), []);
   const suggestions = useMemo(
-    () => suggestItems(query, suggestionPool, (selectedList?.items ?? []).map((i) => i.name)),
-    [query, suggestionPool, selectedList]
+    () => suggestItems(query, suggestionPool, (activeList?.items ?? []).map((i) => i.name)),
+    [query, suggestionPool, activeList]
   );
 
   const handleAdd = (text?: string) => {
@@ -84,6 +102,10 @@ export default function ShoppingListScreen() {
 
   const openManage = () => {
     setListMenuOpen(false);
+    if (managing) {
+      setManaging(false);
+      return;
+    }
     setNewListName("");
     setManaging(true);
   };
@@ -92,6 +114,12 @@ export default function ShoppingListScreen() {
     setListMenuOpen(false);
     setNewListName("");
     setCreating(true);
+  };
+
+  const handleSignOut = async () => {
+    setAccountMenuOpen(false);
+    await signOut();
+    router.replace("/welcome");
   };
 
   const openSwap = (itemName: string) => {
@@ -104,11 +132,9 @@ export default function ShoppingListScreen() {
     router.push({ pathname: "/recall/[id]", params: { id: recallId } });
   };
 
-  const listItems = selectedList?.items ?? [];
+  const listItems = activeList?.items ?? [];
   const unchecked = listItems.filter((i) => !i.checked);
   const checked = listItems.filter((i) => i.checked);
-  const favorites = unchecked.filter((i) => i.favorite);
-  const nonFavoriteUnchecked = unchecked.filter((i) => !i.favorite);
 
   const recallItems = unchecked
     .map((item) => ({ item, recall: findMatchingRecall(item.name, recalls) }))
@@ -116,9 +142,9 @@ export default function ShoppingListScreen() {
       Boolean(x.recall && !x.item.swappedTo)
     );
 
-  const regularUnchecked = unchecked.filter(
-    (item) => !recallItems.some((r) => r.item.id === item.id)
-  );
+  // Recalled items stay visible in To buy too: the alert is prominent guidance,
+  // but users may still want to keep the item on their shopping list.
+  const regularUnchecked = unchecked;
 
   const swapCount = unchecked.filter((item) => {
     if (item.swappedTo) return false;
@@ -137,13 +163,36 @@ export default function ShoppingListScreen() {
         title="Shopping list"
         chip={chip}
         right={
-          <Pressable
-            onPress={openManage}
-            accessibilityLabel="Manage list"
-            style={({ pressed }) => [styles.manageBtn, pressed && styles.pressed]}
-          >
-            <Text style={styles.manageBtnText}>⚙ Manage</Text>
-          </Pressable>
+          <View style={styles.headerActions}>
+            {isGuest ? (
+              <Pressable
+                onPress={() => router.push("/auth/login")}
+                accessibilityLabel="Sign in"
+                style={({ pressed }) => [styles.signInBtn, pressed && styles.pressed]}
+              >
+                <Text style={styles.signInBtnText}>Sign in</Text>
+              </Pressable>
+            ) : (
+              <View style={styles.accountWrap}>
+                <Pressable
+                  onPress={() => setAccountMenuOpen((open) => !open)}
+                  accessibilityLabel="Account menu"
+                  style={({ pressed }) => [styles.accountTrigger, pressed && styles.pressed]}
+                >
+                  <Text style={styles.accountHeaderText} numberOfLines={1}>{user?.displayName || user?.email}</Text>
+                  <Text style={styles.accountCaret}>{accountMenuOpen ? "▲" : "▼"}</Text>
+                </Pressable>
+                {accountMenuOpen ? (
+                  <View style={styles.accountMenu}>
+                    <Text style={styles.accountEmail} numberOfLines={1}>{user?.email}</Text>
+                    <Pressable onPress={handleSignOut} style={({ pressed }) => [styles.accountMenuItem, pressed && styles.pressed]}>
+                      <Text style={styles.accountMenuText}>Log out</Text>
+                    </Pressable>
+                  </View>
+                ) : null}
+              </View>
+            )}
+          </View>
         }
       />
 
@@ -182,18 +231,20 @@ export default function ShoppingListScreen() {
         ) : null}
       </View>
 
-      <View style={styles.listPicker}>
-        <Pressable
-          onPress={() => setListMenuOpen((v) => !v)}
-          style={({ pressed }) => [styles.dropdown, pressed && styles.pressed]}
-        >
-          <Text style={styles.dropdownText}>{selectedList?.name ?? "Default List"}</Text>
-          <Text style={styles.dropdownCaret}>{listMenuOpen ? "▲" : "▼"}</Text>
-        </Pressable>
+      {!isGuest ? <View style={styles.listPicker}>
+        {
+          <Pressable
+            onPress={() => setListMenuOpen((v) => !v)}
+            style={({ pressed }) => [styles.dropdown, pressed && styles.pressed]}
+          >
+            <Text style={styles.dropdownText}>{selectedList?.name ?? "Default List"}</Text>
+            <Text style={styles.dropdownCaret}>{listMenuOpen ? "▲" : "▼"}</Text>
+          </Pressable>
+        }
         {listMenuOpen ? (
           <View style={styles.dropdownMenu}>
-            {lists.map((l) => {
-              const selected = l.id === selectedListId;
+            {visibleLists.map((l) => {
+              const selected = l.id === activeList?.id;
               return (
                 <Pressable
                   key={l.id}
@@ -222,7 +273,16 @@ export default function ShoppingListScreen() {
             </Pressable>
           </View>
         ) : null}
-      </View>
+        <View style={styles.manageBelowPicker}>
+          <Pressable
+            onPress={openManage}
+            accessibilityLabel="Manage list"
+            style={({ pressed }) => [styles.manageBtn, pressed && styles.pressed]}
+          >
+            <Text style={styles.manageBtnText}>⚙ Manage list</Text>
+          </Pressable>
+        </View>
+      </View> : null}
 
       {creating ? (
         <View style={styles.manageCard}>
@@ -299,7 +359,7 @@ export default function ShoppingListScreen() {
               />
               <Text style={styles.alertTitle}>
                 {item.name}
-                {lists.length > 1 ? ` (in ${selectedList?.name ?? ""})` : ""}
+                {visibleLists.length > 1 ? ` (in ${activeList?.name ?? ""})` : ""}
               </Text>
               <StatusPill label="Recalled" variant="alert" />
               <Pressable onPress={() => removeListItem(item.id)} hitSlop={8}>
@@ -325,51 +385,7 @@ export default function ShoppingListScreen() {
           <>
             <SectionTitle>To buy</SectionTitle>
             <View style={styles.list}>
-              {favorites.length > 0 ? (
-                <>
-                  <View style={styles.favHeader}>
-                    <Text style={styles.favLabel}>Favorites</Text>
-                  </View>
-                  {favorites.map((item, idx) => {
-                    const prod = matchProduce(item.name);
-                    const state = prod ? getSeasonState(prod, month) : null;
-                    const priceObj = prod?.blsSeriesId ? prices[prod.blsSeriesId] : undefined;
-                    const statusText =
-                      state === "peak"
-                        ? "Peak in GA"
-                        : state === "in_season"
-                          ? "In season"
-                          : state === "ending_soon"
-                            ? "Ending soon"
-                            : state === "out_of_season"
-                              ? "Out of season"
-                              : "Grocery item";
-                    const subtitle = priceObj ? `${statusText} · ${priceObj.label}` : statusText;
-                    return (
-                      <View key={item.id} style={[styles.row, idx > 0 && styles.rowDivider]}>
-                        <Pressable
-                          onPress={() => toggleListItem(item.id)}
-                          hitSlop={8}
-                          style={styles.checkbox}
-                        />
-                        <Pressable onPress={() => openSwap(item.name)} style={styles.rowBody}>
-                          <Text style={styles.rowTitle}>{item.swappedTo || item.name}</Text>
-                          <Text style={styles.rowSub}>{subtitle}</Text>
-                        </Pressable>
-                        <Pressable onPress={() => toggleFavorite(item.id)} hitSlop={8}>
-                          <StarIcon filled color={colors.tomato} />
-                        </Pressable>
-                        <Pressable onPress={() => removeListItem(item.id)} hitSlop={8}>
-                          <CloseIcon />
-                        </Pressable>
-                      </View>
-                    );
-                  })}
-                </>
-              ) : null}
-              {nonFavoriteUnchecked
-                .filter((item) => !recallItems.some((r) => r.item.id === item.id))
-                .map((item, idx) => {
+              {unchecked.map((item, idx) => {
                   const prod = matchProduce(item.name);
                   const state = prod ? getSeasonState(prod, month) : null;
                   const needsSwap =
@@ -398,7 +414,7 @@ export default function ShoppingListScreen() {
                   const subtitle = priceObj ? `${statusText} · ${priceObj.label}` : statusText;
 
                   return (
-                    <View key={item.id} style={[styles.row, (idx > 0 || favorites.length > 0) && styles.rowDivider]}>
+                    <View key={item.id} style={[styles.row, idx > 0 && styles.rowDivider]}>
                       <Pressable
                         onPress={() => toggleListItem(item.id)}
                         hitSlop={8}
@@ -420,15 +436,12 @@ export default function ShoppingListScreen() {
                       ) : state === "peak" || state === "in_season" ? (
                         <StatusPill label={state === "peak" ? "Peak" : "In season"} variant="peak" />
                       ) : null}
-                      <Pressable onPress={() => toggleFavorite(item.id)} hitSlop={8}>
-                        <StarIcon filled={false} />
-                      </Pressable>
                       <Pressable onPress={() => removeListItem(item.id)} hitSlop={8}>
                         <CloseIcon />
                       </Pressable>
                     </View>
                   );
-                })}
+              })}
             </View>
           </>
         ) : recallItems.length === 0 ? (
@@ -536,6 +549,80 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
   },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  accountHeaderText: {
+    maxWidth: 130,
+    color: colors.green,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  signInBtn: {
+    backgroundColor: colors.forest,
+    borderRadius: 99,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+  },
+  signInBtnText: {
+    color: colors.paper,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  accountWrap: {
+    position: "relative",
+  },
+  accountTrigger: {
+    alignItems: "center",
+    backgroundColor: colors.mint,
+    borderColor: colors.line,
+    borderRadius: 99,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: 5,
+    maxWidth: 150,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  accountCaret: {
+    color: colors.green,
+    fontSize: 9,
+  },
+  accountMenu: {
+    backgroundColor: colors.paper,
+    borderColor: colors.line,
+    borderRadius: 12,
+    borderWidth: 1,
+    elevation: 4,
+    minWidth: 150,
+    padding: 6,
+    position: "absolute",
+    right: 0,
+    top: 42,
+    zIndex: 20,
+  },
+  accountEmail: {
+    color: colors.muted,
+    fontSize: 11,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  accountMenuItem: {
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 9,
+  },
+  accountMenuText: {
+    color: colors.tomato,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  manageBelowPicker: {
+    alignItems: "flex-end",
+    marginTop: 6,
+  },
   manageBtnText: {
     fontSize: 13,
     fontWeight: "700",
@@ -551,6 +638,14 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderWidth: 1,
     borderColor: colors.line,
+  },
+  dropdownStatic: {
+    backgroundColor: colors.mint,
+    borderColor: colors.line,
+    borderRadius: 99,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
   },
   dropdownText: {
     flex: 1,
@@ -581,7 +676,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.line,
   },
   dropdownItemSelected: {
-    backgroundColor: colors.mint,
+    backgroundColor: colors.paper,
   },
   dropdownItemText: {
     flex: 1,
@@ -590,7 +685,7 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   dropdownItemTextSelected: {
-    color: colors.forest,
+    color: colors.ink,
     fontWeight: "700",
   },
   dropdownCheck: {
@@ -624,6 +719,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     color: colors.ink,
+  },
+  accountLabel: {
+    flex: 1,
+    color: colors.muted,
+    fontSize: 12,
   },
   manageRow: {
     flexDirection: "row",

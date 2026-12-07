@@ -1,8 +1,8 @@
-import React from "react";
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useState } from "react";
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { PillButton, ScreenHeader, StatusPill, ToastBanner } from "@/components/UI";
+import { PillButton, ScreenHeader, StatusPill } from "@/components/UI";
 import { formatSubstituteLabel, useAppState } from "@/context/AppStateContext";
 import { findMatchingRecall } from "@/data/swaps";
 import { relativeTimeLabel } from "@/services/recallCache";
@@ -17,11 +17,17 @@ export default function RecallsScreen() {
     refreshRecalls,
     lists,
     swaps,
-    toast,
     clearToast,
   } = useAppState();
+  const [query, setQuery] = useState("");
 
   const chip = recallsLoading ? "Loading" : `${recalls.length} active`;
+  const normalizedQuery = query.trim().toLowerCase();
+  const visibleRecalls = recalls.filter((recall) => {
+    if (!normalizedQuery) return true;
+    return [recall.title, recall.productDescription, recall.firm, recall.reason, recall.classification]
+      .some((value) => value.toLowerCase().includes(normalizedQuery));
+  });
 
   const openNotice = (id: string) => {
     clearToast();
@@ -47,8 +53,15 @@ export default function RecallsScreen() {
           />
         }
       >
-        {toast ? <ToastBanner message={toast} onDismiss={clearToast} /> : null}
-
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search recalls..."
+          placeholderTextColor={colors.muted}
+          returnKeyType="search"
+          style={styles.searchInput}
+          accessibilityLabel="Search recalls"
+        />
         {recallsOrigin !== "live" ? (
           <View style={styles.offlineBanner}>
             <Text style={styles.offlineText}>
@@ -64,7 +77,7 @@ export default function RecallsScreen() {
             <ActivityIndicator size="large" color={colors.forest} />
           </View>
         ) : (
-          recalls.map((recall) => {
+          visibleRecalls.length > 0 ? visibleRecalls.map((recall) => {
             const match = lists
               .flatMap((l) => l.items.map((li) => ({ item: li, listName: l.name })))
               .find(({ item }) => !item.checked && findMatchingRecall(item.name, [recall]));
@@ -120,7 +133,7 @@ export default function RecallsScreen() {
                 </View>
               </View>
             );
-          })
+          }) : <Text style={styles.empty}>No recalls match that search.</Text>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -137,6 +150,22 @@ const styles = StyleSheet.create({
     paddingTop: 4,
     paddingBottom: 24,
     gap: 12,
+  },
+  searchInput: {
+    backgroundColor: colors.mint,
+    borderColor: colors.line,
+    borderRadius: 99,
+    borderWidth: 1,
+    color: colors.ink,
+    fontSize: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+  },
+  empty: {
+    color: colors.muted,
+    fontSize: 15,
+    paddingVertical: 24,
+    textAlign: "center",
   },
   loader: {
     paddingVertical: 48,
