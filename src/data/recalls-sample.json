@@ -1,0 +1,131 @@
+﻿{
+    "meta":  {
+                 "api_version":  "v1",
+                 "results":  {
+                                 "displayHint":  "Sample of ongoing FDA food recalls, captured 2026-12-06 from api.fda.gov/food/enforcement.json",
+                                 "total":  1022
+                             }
+             },
+    "results":  [
+                    {
+                        "event_id":  "100106",
+                        "recall_number":  "H-0218-2027",
+                        "classification":  "Class II",
+                        "product_description":  "Smith Teamaker Wellness Tea Assortment. Each carton consists of 30 sachets - NET WT 2.57 OZ (73 G) (10 sachets are Lullaby Blend No. 40 Lullaby; 10 sachets are No. 54 Golden Lights; 10 sachets are No. 15 Sooth Sayer). Case: 6 (30-ct cartons), Net wt. per case: 0.97lb. Item #68028.  Carton UPC 850008925955. Case UPC 10850008925952  No. 40 Lullaby is caffeine free tea. Ingredients: Organic Chamomile, Organic Lemongrass, Organic Ashwagandha, Organic Lemon Balm, Organic Lavender, Organic Licorice. Smith Teamaker P.O. Box 29136 Portland, Oregon 97296.",
+                        "reason_for_recall":  "Tea products containing Ashwagandha (an unsafe food additive).",
+                        "recalling_firm":  "Smith Teamaker, LLC",
+                        "distribution_pattern":  "Nationwide and in Canada.",
+                        "report_date":  "20261125",
+                        "recall_initiation_date":  "20261007",
+                        "code_info":  "Batch Codes:  25189 25325 26064 26071 26152 26216  Best By Dates:  07/07/2027 11/21/2027 05/05/2028 03/12/2028 06/01/2028 08/04/2028",
+                        "status":  "Ongoing",
+                        "state":  "OR",
+                        "product_type":  "Food"
+                    },
+                    {
+                        "event_id":  "100037",
+                        "recall_number":  "H-0223-2027",
+                        "classification":  "Class I",
+                        "product_description":  "Great Value Organic Blueberries, Net Wt 10 OZ (283 g), Keep Frozen.  UPC  78742-11213.  Resealable Bag.  Distributed by:  Walmart Inc, Bentonville, AR  72716.  5 bags per shipping case.",
+                        "reason_for_recall":  "Potential E. coli O145:H28 Contamination",
+                        "recalling_firm":  "Frutas y Hortalizas del Sur S.A.",
+                        "distribution_pattern":  "Nationwide",
+                        "report_date":  "20261125",
+                        "recall_initiation_date":  "20261001",
+                        "code_info":  "Lot 6 019 01, Best if Used By:  January 19, 2028.   Lot 6 040 01 Best if Used By:  February 9, 2028.   Lot 6 163 01  Best if Used By:  June 12, 2028.",
+                        "status":  "Ongoing",
+                        "state":  "",
+                        "product_type":  "Food"
+                    },
+                    {
+                        "event_id":  "100313",
+                        "recall_number":  "H-0222-2027",
+                        "classification":  "Class I",
+                        "product_description":  "Candy Power for Man, organic honey, 60 pieces.  Packaged in factory-sealed cardboard retail box containing 60 pieces. The 60-piece box contains 10 smaller boxes of 6 candies each. Net weight: 300 g. UPC/Barcode: 5285002251390",
+                        "reason_for_recall":  "Undeclared tadalafil",
+                        "recalling_firm":  "Eros Apothecary",
+                        "distribution_pattern":  "Distributed via eBay within the United States.",
+                        "report_date":  "20261125",
+                        "recall_initiation_date":  "20261103",
+                        "code_info":  "Batch: 241020",
+                        "status":  "Ongoing",
+                        "state":  "CA",
+                        "product_type":  "Food"
+                    },
+                    {
+                        "event_id":  "100167",
+                        "recall_number":  "H-0210-2027",
+                        "classification":  "Class II",
+                        "product_description":  "ORGANIC MUNG BEANS. 2lb (907g) - packed in a plastic bag. UPC - 000080112600 Shelf stable. Packaged by Vitamin Cottage Natural Food Markets, Inc. Lakewood, CO 80228",
+                        "reason_for_recall":  "Product may contain glass fragments approximately 5 mm in diameter.",
+                        "recalling_firm":  "Vitamin Cottage Natural Foods Market, Inc",
+                        "distribution_pattern":  "Recalled product was distributed in the following states: AR, AZ, CO, IA, ID, KS, LA, MN, MO, MS, MT, ND, NE, NM, NV, OK, OR, SD, TX, UT, WA, WI, and WY.",
+                        "report_date":  "20261125",
+                        "recall_initiation_date":  "20261019",
+                        "code_info":  "Packed On: 26-160, 26-173, 26- 196, 26-224 and 26-258",
+                        "status":  "Ongoing",
+                        "state":  "CO",
+                        "product_type":  "Food"
+                    },
+                    {
+                        "event_id":  "100037",
+                        "recall_number":  "H-0224-2027",
+                        "classification":  "Class I",
+                        "product_description":  "Great Value Organic Triple Berry Blend.  Strawberries, Blackberries, Blueberries.  Net Wt 10 OZ (283 g), Keep Frozen.  UPC  78742-11226.  Resealable Bag.  Distributed by:  Walmart Inc, Bentonville, AR  72716.  5 bags per shipping case.",
+                        "reason_for_recall":  "Potential E. coli O145:H28 Contamination",
+                        "recalling_firm":  "Frutas y Hortalizas del Sur S.A.",
+                        "distribution_pattern":  "Nationwide",
+                        "report_date":  "20261125",
+                        "recall_initiation_date":  "20261001",
+                        "code_info":  "Lot 6 031 01,  Best if Used By:  January 31, 2028.   Lot 6 041 01, Best if Used By:  February 10, 2028.",
+                        "status":  "Ongoing",
+                        "state":  "",
+                        "product_type":  "Food"
+                    },
+                    {
+                        "event_id":  "100351",
+                        "recall_number":  "H-0230-2027",
+                        "classification":  "Class I",
+                        "product_description":  "OsteoDenx dietary supplement capsules; \"Bio-replenishment for healthy bone formation \u0026 improved joint mobility. Sold in 30 capsule and 60 capsule blister packs.  30 count UPC: 8 57294 00722 8 60 count UPC: 8 57294 00734 1 30 count UPC (Amazon): 8 57294 00725 9  60 count UPC (Amazon): 8 57294 00724 2",
+                        "reason_for_recall":  "Dietary supplement contains undeclared Milk",
+                        "recalling_firm":  "BioQuad LLC",
+                        "distribution_pattern":  "Product was distributed to 415 domestic customer nationwide. This includes direct to consumers, distributors, and one dental clinic.  1 foreign consignee.",
+                        "report_date":  "20261125",
+                        "recall_initiation_date":  "20261113",
+                        "code_info":  "LOT#0524100 and LOT#0625041",
+                        "status":  "Ongoing",
+                        "state":  "CA",
+                        "product_type":  "Food"
+                    },
+                    {
+                        "event_id":  "100282",
+                        "recall_number":  "H-0213-2027",
+                        "classification":  "Class I",
+                        "product_description":  "Healthy Land; Salmon Milt; Prostar; Human Energy; Controls Prostate Enlargement, Help Easy Urinate, Improve Bladder \u0026 Urine Health, Improve Stamina, No Fatigue; 120 capsules/ 750mg UPC: 210591508049",
+                        "reason_for_recall":  "Undeclared allergen ingredient (Milk)",
+                        "recalling_firm":  "TCM Product, Inc.",
+                        "distribution_pattern":  "Product was manufactured for a single healthcare customer Healthy Land, located in Southern California.",
+                        "report_date":  "20261125",
+                        "recall_initiation_date":  "20261102",
+                        "code_info":  "lot: 13885 Expiration: 01/30/2028",
+                        "status":  "Ongoing",
+                        "state":  "CA",
+                        "product_type":  "Food"
+                    },
+                    {
+                        "event_id":  "100266",
+                        "recall_number":  "H-0221-2027",
+                        "classification":  "Class I",
+                        "product_description":  "Pineapple Caffeine / 2606161",
+                        "reason_for_recall":  "Undeclared milk allergen",
+                        "recalling_firm":  "Rocky Mountain Nutrition, LLC",
+                        "distribution_pattern":  "Nationwide via Amazon",
+                        "report_date":  "20261125",
+                        "recall_initiation_date":  "20261030",
+                        "code_info":  "Lot # 2606161",
+                        "status":  "Ongoing",
+                        "state":  "TX",
+                        "product_type":  "Food"
+                    }
+                ]
+}

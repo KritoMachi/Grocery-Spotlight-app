@@ -36,6 +36,14 @@ export type PriceInfo = {
   label: string;
   period: string;
   changePct: number | null;
+  history?: PricePoint[];
+};
+
+export type PricePoint = {
+  year: number;
+  month: number;
+  label: string;
+  value: number;
 };
 
 export type SwapOption = {
@@ -56,12 +64,20 @@ export type ShoppingListItem = {
   id: string;
   name: string;
   checked: boolean;
+  favorite?: boolean;
   swappedTo?: string;
+};
+
+export type ShoppingList = {
+  id: string;
+  name: string;
+  items: ShoppingListItem[];
 };
 
 export type RecallItem = {
   id: string;
   eventId: string;
+  source: "fda" | "usda";
   title: string;
   classification: string;
   reason: string;

@@ -1,17 +1,33 @@
-import React from "react";
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useState } from "react";
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { PillButton, ScreenHeader, StatusPill, ToastBanner } from "@/components/UI";
+import { PillButton, ScreenHeader, StatusPill } from "@/components/UI";
 import { formatSubstituteLabel, useAppState } from "@/context/AppStateContext";
 import { findMatchingRecall } from "@/data/swaps";
+import { relativeTimeLabel } from "@/services/recallCache";
 import { colors, fonts } from "@/theme";
 
 export default function RecallsScreen() {
-  const { recalls, recallsLoading, refreshRecalls, listItems, swaps, toast, clearToast } =
-    useAppState();
+  const {
+    recalls,
+    recallsLoading,
+    recallsOrigin,
+    recallsSavedAt,
+    refreshRecalls,
+    lists,
+    swaps,
+    clearToast,
+  } = useAppState();
+  const [query, setQuery] = useState("");
 
   const chip = recallsLoading ? "Loading" : `${recalls.length} active`;
+  const normalizedQuery = query.trim().toLowerCase();
+  const visibleRecalls = recalls.filter((recall) => {
+    if (!normalizedQuery) return true;
+    return [recall.title, recall.productDescription, recall.firm, recall.reason, recall.classification]
+      .some((value) => value.toLowerCase().includes(normalizedQuery));
+  });
 
   const openNotice = (id: string) => {
     clearToast();
@@ -37,17 +53,35 @@ export default function RecallsScreen() {
           />
         }
       >
-        {toast ? <ToastBanner message={toast} onDismiss={clearToast} /> : null}
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search recalls..."
+          placeholderTextColor={colors.muted}
+          returnKeyType="search"
+          style={styles.searchInput}
+          accessibilityLabel="Search recalls"
+        />
+        {recallsOrigin !== "live" ? (
+          <View style={styles.offlineBanner}>
+            <Text style={styles.offlineText}>
+              {recallsOrigin === "cache"
+                ? `Can't get new recalls right now. Showing recalls from ${relativeTimeLabel(recallsSavedAt)}.`
+                : "Can't get new recalls right now. Showing example recalls."}
+            </Text>
+          </View>
+        ) : null}
 
         {recallsLoading && recalls.length === 0 ? (
           <View style={styles.loader}>
             <ActivityIndicator size="large" color={colors.forest} />
           </View>
         ) : (
-          recalls.map((recall) => {
-            const matchedList = listItems.find(
-              (li) => !li.checked && findMatchingRecall(li.name, [recall])
-            );
+          visibleRecalls.length > 0 ? visibleRecalls.map((recall) => {
+            const match = lists
+              .flatMap((l) => l.items.map((li) => ({ item: li, listName: l.name })))
+              .find(({ item }) => !item.checked && findMatchingRecall(item.name, [recall]));
+            const matchedList = match?.item;
             const swapKey = matchedList?.name || recall.title;
             const chosen = swaps[swapKey] || swaps[recall.title];
             const isClassOne = recall.classification === "Class I";
@@ -60,7 +94,16 @@ export default function RecallsScreen() {
                       label={recall.classification}
                       variant={isClassOne ? "alert" : "warn"}
                     />
-                    {matchedList ? <StatusPill label="On your list" variant="squash" /> : null}
+                    {matchedList ? (
+                      <StatusPill
+                        label={
+                          lists.length > 1
+                            ? `On your list (in ${match!.listName})`
+                            : "On your list"
+                        }
+                        variant="squash"
+                      />
+                    ) : null}
                   </View>
                   <Text style={styles.date}>{recall.date}</Text>
                 </View>
@@ -90,7 +133,7 @@ export default function RecallsScreen() {
                 </View>
               </View>
             );
-          })
+          }) : <Text style={styles.empty}>No recalls match that search.</Text>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -108,9 +151,35 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
     gap: 12,
   },
+  searchInput: {
+    backgroundColor: colors.mint,
+    borderColor: colors.line,
+    borderRadius: 99,
+    borderWidth: 1,
+    color: colors.ink,
+    fontSize: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+  },
+  empty: {
+    color: colors.muted,
+    fontSize: 15,
+    paddingVertical: 24,
+    textAlign: "center",
+  },
   loader: {
     paddingVertical: 48,
     alignItems: "center",
+  },
+  offlineBanner: {
+    backgroundColor: colors.mint,
+    borderRadius: 12,
+    padding: 12,
+  },
+  offlineText: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.ink,
   },
   alertCard: {
     backgroundColor: colors.tomatoTint,

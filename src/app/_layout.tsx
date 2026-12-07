@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
-import { Stack } from "expo-router";
+import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AppStateProvider } from "@/context/AppStateContext";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { colors } from "@/theme";
 
 function PhoneFrame({ children }: { children: React.ReactNode }) {
@@ -24,22 +25,54 @@ function PhoneFrame({ children }: { children: React.ReactNode }) {
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <AppStateProvider>
-        <StatusBar style="dark" />
-        <PhoneFrame>
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.paper },
-            }}
-          >
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="swap/[item]" />
-            <Stack.Screen name="recall/[id]" />
-          </Stack>
-        </PhoneFrame>
-      </AppStateProvider>
+      <AuthProvider>
+        <AppStateProvider>
+          <StatusBar style="dark" />
+          <PhoneFrame>
+            <RootNavigator />
+          </PhoneFrame>
+        </AppStateProvider>
+      </AuthProvider>
     </SafeAreaProvider>
+  );
+}
+
+function RootNavigator() {
+  const { status } = useAuth();
+  const router = useRouter();
+  const segments = useSegments();
+  const wasAuthenticated = useRef(false);
+
+  useEffect(() => {
+    if (status === "loading") return;
+
+    if (status === "authenticated") {
+      wasAuthenticated.current = true;
+      return;
+    }
+
+    if (wasAuthenticated.current) {
+      wasAuthenticated.current = false;
+      router.replace("/welcome");
+    }
+  }, [router, status, segments]);
+
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.paper },
+      }}
+    >
+      <Stack.Screen name="index" />
+      <Stack.Screen name="welcome" />
+      <Stack.Screen name="auth/login" />
+      <Stack.Screen name="auth/signup" />
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="swap/[item]" />
+      <Stack.Screen name="recall/[id]" />
+      <Stack.Screen name="seasonal/[item]" />
+    </Stack>
   );
 }
 

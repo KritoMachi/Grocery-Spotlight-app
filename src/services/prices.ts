@@ -1,4 +1,4 @@
-import type { PriceInfo } from "@/types";
+import type { PriceInfo, PricePoint } from "@/types";
 
 type BlsDatum = {
   year: string;
@@ -146,6 +146,16 @@ export async function fetchBlsPrices(): Promise<{
       if (!latest) continue;
 
       const price = Number(latest.value);
+      const history: PricePoint[] = numeric
+        .filter((datum) => /^M(0[1-9]|1[0-2])$/.test(datum.period))
+        .map((datum) => ({
+          year: Number(datum.year),
+          month: Number(datum.period.slice(1)),
+          label: `${datum.periodName.slice(0, 3)} ${datum.year}`,
+          value: Number(datum.value),
+        }))
+        .sort((a, b) => a.year - b.year || a.month - b.month)
+        .slice(-12);
       const prev = numeric.find(
         (d) => d.period === latest.period && d.year === String(Number(latest.year) - 1)
       );
@@ -161,6 +171,7 @@ export async function fetchBlsPrices(): Promise<{
         label: formatPriceLabel(price, unit),
         period: `${latest.periodName.slice(0, 3)} ${latest.year}`,
         changePct,
+        history,
       };
     }
 
