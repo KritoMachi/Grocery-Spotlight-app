@@ -2,6 +2,23 @@
 
 This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 
+## About Grocery Spotlight
+
+Grocery Spotlight is a CS4803 Group 5 app that helps budget-conscious shoppers shop smarter. It combines three signals: staple prices compared with their usual levels, what produce is in season, and how prices are likely to change soon.
+
+The first release covers three things: staple price checks, the seasonal produce list and the price outlook. The staple watchlist is not planned for the first release, and swap suggestions are optional.
+
+| Tab | What it does | Main files |
+| --- | --- | --- |
+| Shopping list | The shopper's list, with swap and recall flags | `src/app/(tabs)/index.tsx` |
+| What's fresh | In-season produce for Georgia, with swaps and a price outlook | `src/app/(tabs)/seasonal.tsx`, `src/app/seasonal/[item].tsx`, `src/app/swap/[item].tsx` |
+| Recalls | FDA food recalls | `src/app/(tabs)/recalls.tsx`, `src/app/recall/[id].tsx`, `src/services/recalls.ts` |
+| Trends | Grocery price changes from BLS data | `src/app/(tabs)/trends.tsx`, `src/services/cpi.ts` |
+
+Accounts are local sign-up and login, in `src/app/auth` and `src/services/localAuth.ts`.
+
+If you use an AI coding assistant, point it at `AGENTS.md` before it changes anything.
+
 ## Get started
 
 1. Install dependencies
@@ -24,6 +41,49 @@ In the output, you'll find options to open the app in a
 - [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
 
 You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+
+## Grocery price data (BLS API key)
+
+The Grocery prices tab and the price lookups read food price data from the U.S. Bureau of Labor Statistics (BLS) public API. The app runs without a key, but a free key raises the daily request limit and is recommended for development.
+
+| | No key | Free key |
+| --- | --- | --- |
+| Requests per day | 25 | 500 |
+
+Loading the Grocery prices tab uses 2 requests, and results are cached on the device for 24 hours.
+
+### Set up your key
+
+1. Register for a free key at https://data.bls.gov/registrationEngine/. The key is emailed to you and needs renewing at least once a year.
+2. Create a file named `.env.local` in the project root (next to `package.json`) with one line:
+
+   ```bash
+   EXPO_PUBLIC_BLS_API_KEY=your_key_here
+   ```
+
+3. Restart the dev server so the variable is picked up:
+
+   ```bash
+   npx expo start --clear
+   ```
+
+If no key is set, or BLS can't be reached, the app falls back to cached data and then to bundled example data. The Grocery prices tab shows a banner when it is not showing live data.
+
+### Rules for the key (for developers and AI assistants)
+
+- Name the file `.env.local`, never `.env`. Only `.env*.local` is listed in `.gitignore`, so a plain `.env` would be committed.
+- Never commit the key, paste it into source files, or include it in commit messages, pull requests, issues or docs. Each developer keeps their own key in their own `.env.local`.
+- AI assistants must not ask for, print or copy the key. Code reads it only through `process.env.EXPO_PUBLIC_BLS_API_KEY`, in `src/services/cpi.ts` and `src/services/prices.ts`.
+- Variables starting with `EXPO_PUBLIC_` are bundled into the app, so anyone with the app can extract the key. That is acceptable for a free, read-only BLS key. Do not use this pattern for real secrets.
+
+### How the Grocery prices tab works
+
+- **Data:** the BLS Consumer Price Index for seven food-at-home categories: all groceries, fruits and vegetables, meat/fish/eggs, dairy, cereals and bakery, drinks and other. The series IDs are in `CPI_CATS` in `src/services/cpi.ts`.
+- **Comparison:** the tab shows the percent change from a month the shopper picks to the latest month. The marker on the chart slides month by month, and the 1 year, 5 years, 10 years and Max buttons change how far back it goes.
+- **Loading:** up to 20 years of monthly history comes from two 10-year requests. The newest 10 years are required and the older 10 are optional. Results are cached for 24 hours under `cpi-cache-v2`, and pull-to-refresh forces a new fetch.
+- **Fallback order:** live data, then the cached copy, then the bundled example data in `src/data/cpiSample.ts`.
+- **Missing months:** BLS did not publish a CPI value for October 2025. Months with no value show as gaps and are skipped when the marker slides.
+- **Tests:** `src/services/cpi.test.ts`. Run all tests with `npm test`.
 
 ## Get a fresh project
 
