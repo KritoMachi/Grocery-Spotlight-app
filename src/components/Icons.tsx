@@ -65,6 +65,20 @@ export function AlertTabIcon({ color = colors.muted, size = 23 }: IconProps) {
   );
 }
 
+export function TrendsTabIcon({ color = colors.muted, size = 23 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M3 17l6-6 4 4 8-8M15 7h6v6"
+        stroke={color}
+        strokeWidth={2.2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 export function RootIcon({ color = colors.green, size = 20 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">

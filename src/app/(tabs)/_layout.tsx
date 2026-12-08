@@ -1,12 +1,15 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { Tabs } from "expo-router";
-import { AlertTabIcon, ListTabIcon, SeasonalTabIcon } from "@/components/Icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AlertTabIcon, ListTabIcon, SeasonalTabIcon, TrendsTabIcon } from "@/components/Icons";
 import { useAppState } from "@/context/AppStateContext";
 import { colors } from "@/theme";
 
 export default function TabLayout() {
   const { recalls } = useAppState();
+  const insets = useSafeAreaInsets();
+  const lift = Math.max(insets.bottom, 12);
 
   return (
     <Tabs
@@ -15,7 +18,7 @@ export default function TabLayout() {
         tabBarActiveTintColor: colors.forest,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: styles.tabLabel,
-        tabBarStyle: styles.tabBar,
+        tabBarStyle: [styles.tabBar, { height: 54 + lift, paddingBottom: lift }],
       }}
     >
       <Tabs.Screen
@@ -48,6 +51,15 @@ export default function TabLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="trends"
+        options={{
+          title: "Trends",
+          tabBarIcon: ({ color }) => (
+            <TrendsTabIcon color={typeof color === "string" ? color : colors.muted} size={23} />
+          ),
+        }}
+      />
     </Tabs>
   );
 }
@@ -57,8 +69,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
     borderTopColor: colors.line,
     borderTopWidth: 1,
-    height: 62,
-    paddingBottom: 8,
     paddingTop: 6,
   },
   tabLabel: {
