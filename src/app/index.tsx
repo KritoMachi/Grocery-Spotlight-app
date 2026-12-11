@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
@@ -6,7 +6,8 @@ import { hasFirebase } from "@/services/firebaseConfig";
 import { colors, fonts } from "@/theme";
 
 export default function WelcomeScreen() {
-  const { status, continueAsGuest } = useAuth();
+  const { status, continueAsGuest, signInWithGoogle, canGoogle } = useAuth();
+  const [googleError, setGoogleError] = useState<string | null>(null);
 
   useEffect(() => {
     if (status === "authenticated") router.replace("/(tabs)");
@@ -25,6 +26,16 @@ export default function WelcomeScreen() {
     router.replace("/(tabs)");
   };
 
+  const enterWithGoogle = async () => {
+    setGoogleError(null);
+    try {
+      await signInWithGoogle();
+      router.replace("/(tabs)");
+    } catch (err) {
+      setGoogleError(err instanceof Error ? err.message : "Google sign-in didn't work. Try again.");
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.content}>
@@ -40,6 +51,12 @@ export default function WelcomeScreen() {
           <Pressable accessibilityLabel="Sign up" onPress={() => router.push("/auth/signup")} style={styles.secondary}>
             <Text style={styles.secondaryText}>{hasFirebase ? "Create account" : "Create demo account"}</Text>
           </Pressable>
+          {canGoogle ? (
+            <Pressable accessibilityLabel="Continue with Google" onPress={enterWithGoogle} style={styles.google}>
+              <Text style={styles.googleText}>Continue with Google</Text>
+            </Pressable>
+          ) : null}
+          {googleError ? <Text accessibilityRole="alert" style={styles.googleError}>{googleError}</Text> : null}
           <Pressable accessibilityLabel="Continue as guest" onPress={enterAsGuest} style={styles.guest}>
             <Text style={styles.guestText}>Continue as guest</Text>
           </Pressable>
@@ -62,6 +79,9 @@ const styles = StyleSheet.create({
   primaryText: { color: colors.paper, fontSize: 16, fontWeight: "800" },
   secondary: { alignItems: "center", backgroundColor: colors.mint, borderColor: colors.line, borderRadius: 99, borderWidth: 1, paddingVertical: 15 },
   secondaryText: { color: colors.forest, fontSize: 16, fontWeight: "800" },
+  google: { alignItems: "center", backgroundColor: colors.paper, borderColor: colors.forest, borderRadius: 99, borderWidth: 1, paddingVertical: 15 },
+  googleText: { color: colors.forest, fontSize: 16, fontWeight: "800" },
+  googleError: { color: colors.tomato, fontSize: 14, lineHeight: 20, textAlign: "center" },
   guest: { alignItems: "center", paddingVertical: 12 },
   guestText: { color: colors.green, fontSize: 15, fontWeight: "700" },
   muted: { color: colors.muted, fontSize: 16 },

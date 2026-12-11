@@ -1,13 +1,20 @@
+import { Platform } from "react-native";
+import * as fbAuth from "firebase/auth";
 import {
   createUserWithEmailAndPassword,
+  GoogleAuthProvider,
   signInWithEmailAndPassword,
   signOut as fbSignOut,
   updateProfile,
 } from "firebase/auth";
-import type { User } from "firebase/auth";
+import type { Auth, AuthProvider, User, UserCredential } from "firebase/auth";
 import { friendlyAuthError } from "@/services/authErrors";
 import { getFirebase } from "@/services/firebase";
 import type { AuthService, AuthUser } from "@/types/auth";
+
+type PopupFn = (auth: Auth, provider: AuthProvider) => Promise<UserCredential>;
+
+const popupFn = (fbAuth as unknown as { signInWithPopup?: PopupFn }).signInWithPopup;
 
 function toUser(fbUser: User): AuthUser {
   return {
@@ -50,6 +57,19 @@ export class FirebaseAuthService implements AuthService {
           return toUser(cred.user);
         }
       }
+      return toUser(cred.user);
+    } catch (err) {
+      throw new Error(friendlyAuthError(err));
+    }
+  }
+
+  async signInWithGoogle(): Promise<AuthUser> {
+    if (Platform.OS !== "web" || !popupFn) {
+      throw new Error("Google sign-in on phones needs a development build. Use email for now.");
+    }
+    try {
+      const { auth } = getFirebase();
+      const cred = await popupFn(auth, new GoogleAuthProvider());
       return toUser(cred.user);
     } catch (err) {
       throw new Error(friendlyAuthError(err));
