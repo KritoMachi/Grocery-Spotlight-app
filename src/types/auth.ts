@@ -12,5 +12,4 @@ export interface AuthService {
   signUp(email: string, password: string, displayName?: string): Promise<AuthUser>;
   signOut(): Promise<void>;
   continueAsGuest(): Promise<void>;
-  signInWithGoogle?(): Promise<AuthUser>;
 }

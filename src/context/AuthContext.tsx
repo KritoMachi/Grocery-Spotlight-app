@@ -10,8 +10,6 @@ type AuthContextValue = {
   signUp: (email: string, password: string, displayName?: string) => Promise<void>;
   signOut: () => Promise<void>;
   continueAsGuest: () => Promise<void>;
-  signInWithGoogle: () => Promise<void>;
-  canGoogle: boolean;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -56,18 +54,9 @@ export function AuthProvider({ children, service = localAuth }: { children: Reac
     setStatus("guest");
   }, [service]);
 
-  const signInWithGoogle = useCallback(async () => {
-    if (!service.signInWithGoogle) throw new Error("Google sign-in isn't available.");
-    const nextUser = await service.signInWithGoogle();
-    setUser(nextUser);
-    setStatus("authenticated");
-  }, [service]);
-
-  const canGoogle = Boolean(service.signInWithGoogle);
-
   const value = useMemo(
-    () => ({ status, user, isGuest: status === "guest", signIn, signUp, signOut, continueAsGuest, signInWithGoogle, canGoogle }),
-    [status, user, signIn, signUp, signOut, continueAsGuest, signInWithGoogle, canGoogle]
+    () => ({ status, user, isGuest: status === "guest", signIn, signUp, signOut, continueAsGuest }),
+    [status, user, signIn, signUp, signOut, continueAsGuest]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

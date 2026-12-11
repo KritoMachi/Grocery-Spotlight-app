@@ -73,5 +73,4 @@ The README has a table of which tab lives in which files. Read it before adding 
 - Data model: one Firestore document per user at `users/{uid}`, holding the lists document. If you add collections or fields, update `firestore.rules` and tell the user to republish it. Never ask the user to leave Firestore in test mode.
 - Auth persistence: iOS and Android use `initializeAuth` with AsyncStorage, and web uses `getAuth`. `tsconfig.json` maps `@firebase/auth` to its React Native typings so `getReactNativePersistence` type-checks. Do not remove that mapping.
 - Keep pure logic (`authErrors.ts`, `syncedListStorage.ts`) free of Firebase imports so Jest does not have to load the SDK. Mock the SDK if a test truly needs it.
-- Google sign-in is the optional `signInWithGoogle` method on `AuthService`, implemented in `firebaseAuth.ts` as a web popup only. The welcome screen shows the button when `canGoogle` is true. Do not add a native Google library unless the user decides to move to a development build.
 - Do not run `npm audit fix --force`. It can bump Expo packages and break SDK compatibility.

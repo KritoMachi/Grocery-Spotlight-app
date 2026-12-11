@@ -92,7 +92,7 @@ Accounts use Firebase Authentication (email and password), and each account's sh
 ### One-time setup (one person)
 
 1. In the Firebase console, create a project on the free Spark plan and add a Web app.
-2. Under Authentication, turn on the Email/Password sign-in method. To show the Google button too, turn on the Google provider and pick a support email.
+2. Under Authentication, turn on the Email/Password sign-in method.
 3. Under Firestore Database, create a database in production mode.
 4. Publish the rules in `firestore.rules`. Either paste them into the Rules tab in the console, or run `npx firebase-tools login` and then `npx firebase-tools deploy --only firestore:rules --project <your-project-id>`.
 
@@ -109,7 +109,6 @@ Accounts use Firebase Authentication (email and password), and each account's sh
 - Lists are saved by `SyncedListStorage`. It keeps a copy on the device and pushes changes to the Firestore document `users/{uid}` about 1.5 seconds after the last change. On load the newer copy wins, judged by `updatedAt`. If two devices edit at once, the last write wins.
 - Firestore's own offline cache is not available in Expo, so the device copy is what works offline.
 - Guests stay local only. Nothing is uploaded until someone signs in.
-- The welcome screen has a Continue with Google button when Firebase is set up. It works in the web build through a Firebase popup. On phones in Expo Go it shows a short message, because native Google sign-in needs a development build. If the popup says the domain isn't approved, add it under Authentication, Settings, Authorized domains.
 - `firestore.rules` lets each signed-in user read and write only their own `users/{uid}` document. Never leave Firestore in test mode.
 
 ## Get a fresh project
