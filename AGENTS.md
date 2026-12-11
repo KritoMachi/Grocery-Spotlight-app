@@ -75,3 +75,10 @@ The README has a table of which tab lives in which files. Read it before adding 
 - Keep pure logic (`authErrors.ts`, `syncedListStorage.ts`) free of Firebase imports so Jest does not have to load the SDK. Mock the SDK if a test truly needs it.
 - Google sign-in is the optional `signInWithGoogle` method on `AuthService`, implemented in `firebaseAuth.ts` as a web popup only. The welcome screen shows the button when `canGoogle` is true. Do not add a native Google library unless the user decides to move to a development build.
 - Do not run `npm audit fix --force`. It can bump Expo packages and break SDK compatibility.
+
+## Regions and the state picker
+
+- The selected state lives in `AppStateContext` (`stateCode`, `setStateCode`). It exposes `produce` (the item list for that state), `region` (header info) and `scope` (`{ produce, stateCode }`). Pass these explicitly. Do not read the produce list from a module-level variable, because the React Compiler is on.
+- `matchProduce`, `getWeeklyPick`, `buildSuggestionPool` and the swap functions in `swaps.ts` take the list or scope as an optional last argument and default to Georgia, so older callers and tests keep working.
+- Per-state lists are built in `src/data/regions.ts` from the 30 Georgia base items plus per-region overrides. Add a state by adding a row to `STATE_ROWS`. Add a region calendar by editing the tables there. Keep ids unique and `peakMonths` a subset of `months`. `regions.test.ts` checks this.
+- Prices are still the South-region BLS series for every state. Do not present them as local prices.

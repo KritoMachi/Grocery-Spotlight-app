@@ -19,9 +19,9 @@ const STATE_LABELS = {
 
 export default function SeasonalDetailScreen() {
   const { item } = useLocalSearchParams<{ item: string }>();
-  const { addListItem, isOnList, prices } = useAppState();
+  const { addListItem, isOnList, prices, produce: regionList, region } = useAppState();
   const itemName = Array.isArray(item) ? item[0] : item || "Tomatoes";
-  const produce = matchProduce(itemName);
+  const produce = matchProduce(itemName, regionList);
 
   if (!produce) {
     return (
@@ -56,7 +56,7 @@ export default function SeasonalDetailScreen() {
           <Text style={styles.detail}>{trend.detail}</Text>
           {forecast ? <PriceTrendChart forecast={forecast} /> : null}
           {price ? <Text style={styles.price}>Current reference: {price.label} · {price.period}</Text> : <Text style={styles.price}>No BLS reference price is available for this item yet.</Text>}
-          <Text style={styles.source}>MVP estimate based on Georgia seasonality and available BLS year-over-year data.</Text>
+          <Text style={styles.source}>{`MVP estimate based on ${region.state} seasonality and available BLS year-over-year data (South region prices).`}</Text>
         </View>
 
         <SectionTitle>Good to know</SectionTitle>

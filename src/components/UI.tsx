@@ -7,11 +7,13 @@ import type { ProduceIcon } from "@/types";
 export function ScreenHeader({
   title,
   chip,
+  onChipPress,
   onBack,
   right,
 }: {
   title: string;
   chip?: string;
+  onChipPress?: () => void;
   onBack?: () => void;
   right?: React.ReactNode;
 }) {
@@ -29,7 +31,16 @@ export function ScreenHeader({
       <Text style={styles.headerTitle} numberOfLines={1}>
         {title}
       </Text>
-      {chip ? (
+      {chip && onChipPress ? (
+        <Pressable
+          onPress={onChipPress}
+          accessibilityRole="button"
+          accessibilityLabel={`Change state, ${chip}`}
+          style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+        >
+          <Text style={styles.chipText}>{`${chip} ▾`}</Text>
+        </Pressable>
+      ) : chip ? (
         <View style={styles.chip}>
           <Text style={styles.chipText}>{chip}</Text>
         </View>

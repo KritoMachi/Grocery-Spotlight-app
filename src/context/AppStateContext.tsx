@@ -8,7 +8,9 @@ import React, {
   useState,
 } from "react";
 import { Alert } from "react-native";
-import { getRegionHeader, matchProduce } from "@/data/georgiaCalendar";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { matchProduce } from "@/data/georgiaCalendar";
+import { getRegionHeader, produceFor, stateInfo } from "@/data/regions";
 import { FALLBACK_PRICES, fetchBlsPrices } from "@/services/prices";
 import { fetchRecalls, type RecallOrigin } from "@/services/recalls";
 import { AsyncStorageListStorage, migrateLegacyList } from "@/services/listStorage";
@@ -17,7 +19,7 @@ import { FirestoreListStorage } from "@/services/firestoreListStorage";
 import { hasFirebase } from "@/services/firebaseConfig";
 import { SyncedListStorage } from "@/services/syncedListStorage";
 import { useAuth } from "@/context/AuthContext";
-import type { PriceInfo, RecallItem, ShoppingList } from "@/types";
+import type { PriceInfo, ProduceEntry, ProduceScope, RecallItem, ShoppingList } from "@/types";
 
 type AppState = {
   lists: ShoppingList[];
@@ -47,6 +49,11 @@ type AppState = {
   refreshRecalls: () => Promise<void>;
   prices: Record<string, PriceInfo>;
   pricesLive: boolean;
+  stateCode: string;
+  setStateCode: (code: string) => void;
+  region: ReturnType<typeof getRegionHeader>;
+  produce: ProduceEntry[];
+  scope: ProduceScope;
 };
 
 const STARTER_ITEMS = [
@@ -58,18 +65,20 @@ const STARTER_ITEMS = [
   { id: "init-6", name: "Blueberries", checked: false },
 ];
 
+const REGION_KEY = "region-v1";
+
 const AppStateContext = createContext<AppState | null>(null);
 
 export function formatSubstituteLabel(name: string) {
   return name.toLowerCase().replace("english", "English");
 }
 
-function sameItemName(a: string, b: string): boolean {
+function sameItemName(a: string, b: string, list: ProduceEntry[]): boolean {
   const normA = a.trim().toLowerCase();
   const normB = b.trim().toLowerCase();
   if (normA === normB) return true;
-  const prodA = matchProduce(a);
-  const prodB = matchProduce(b);
+  const prodA = matchProduce(a, list);
+  const prodB = matchProduce(b, list);
   return Boolean(prodA && prodB && prodA.id === prodB.id);
 }
 
@@ -109,7 +118,28 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     listsRef.current = lists;
   }, [lists]);
 
-  const region = getRegionHeader();
+  const [stateCode, setStateCodeRaw] = useState("GA");
+  const region = getRegionHeader(undefined, stateCode);
+  const produce = useMemo(() => produceFor(stateCode), [stateCode]);
+  const scope = useMemo<ProduceScope>(() => ({ produce, stateCode }), [produce, stateCode]);
+
+  useEffect(() => {
+    let active = true;
+    void AsyncStorage.getItem(REGION_KEY)
+      .then((saved) => {
+        if (active && saved && stateInfo(saved)) setStateCodeRaw(saved);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const setStateCode = useCallback((code: string) => {
+    if (!stateInfo(code)) return;
+    setStateCodeRaw(code);
+    void AsyncStorage.setItem(REGION_KEY, code).catch(() => undefined);
+  }, []);
 
   // Hydrate the guest or account-specific document whenever auth ownership changes.
   useEffect(() => {
@@ -206,11 +236,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       if (!trimmed || !selectedList) return;
       // Produce names resolve to the curated entry (keeps season/price/swap);
       // anything else is added as a plain item, so any name works.
-      const matched = matchProduce(trimmed);
+      const matched = matchProduce(trimmed, produce);
       const displayName = matched ? matched.name : trimmed;
 
       updateList(selectedList.id, (items) => {
-        const existing = items.find((i) => sameItemName(i.name, displayName));
+        const existing = items.find((i) => sameItemName(i.name, displayName, produce));
         if (existing) {
           return items.map((i) => (i.id === existing.id ? { ...i, checked: false } : i));
         }
@@ -218,7 +248,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       });
       setToast(`Added ${displayName.toLowerCase()} to ${selectedList.name}`);
     },
-    [selectedList, updateList]
+    [selectedList, updateList, produce]
   );
 
   const toggleListItem = useCallback(
@@ -264,8 +294,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   // True if the item is in the SELECTED list (the seasonal tab's "On list" state uses this).
   const isOnList = useCallback(
     (name: string) =>
-      Boolean(selectedList?.items.some((item) => sameItemName(item.name, name))),
-    [selectedList]
+      Boolean(selectedList?.items.some((item) => sameItemName(item.name, name, produce))),
+    [selectedList, produce]
   );
 
   // Swap map rebuilt from the SELECTED list so the swap screen reflects the list you're viewing.
@@ -285,7 +315,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     (itemName: string, substitute: string) => {
       setLists((prev) =>
         prev.map((l) => {
-          const idx = l.items.findIndex((i) => sameItemName(i.name, itemName));
+          const idx = l.items.findIndex((i) => sameItemName(i.name, itemName, produce));
           if (idx !== -1) {
             return {
               ...l,
@@ -297,18 +327,18 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       );
       setToast(`Swapped to ${formatSubstituteLabel(substitute)}`);
     },
-    []
+    [produce]
   );
 
   const removeSwap = useCallback((itemName: string) => {
     setLists((prev) =>
       prev.map((l) => ({
         ...l,
-        items: l.items.map((i) => (sameItemName(i.name, itemName) ? { ...i, swappedTo: undefined } : i)),
+        items: l.items.map((i) => (sameItemName(i.name, itemName, produce) ? { ...i, swappedTo: undefined } : i)),
       }))
     );
     setToast(null);
-  }, []);
+  }, [produce]);
 
   const clearToast = useCallback(() => {
     setToast(null);
@@ -378,6 +408,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         refreshRecalls,
         prices,
         pricesLive,
+        stateCode,
+        setStateCode,
+        region,
+        produce,
+        scope,
       }}
     >
       {children}

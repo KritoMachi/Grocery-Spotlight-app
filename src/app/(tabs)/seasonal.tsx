@@ -9,14 +9,9 @@ import {
   SectionTitle,
   StatusPill,
 } from "@/components/UI";
+import { StatePicker } from "@/components/StatePicker";
 import { formatSubstituteLabel, useAppState } from "@/context/AppStateContext";
-import {
-  GEORGIA_PRODUCE,
-  getCurrentMonth,
-  getRegionHeader,
-  getSeasonState,
-  getWeeklyPick,
-} from "@/data/georgiaCalendar";
+import { getCurrentMonth, getSeasonState, getWeeklyPick } from "@/data/georgiaCalendar";
 import { colors, fonts } from "@/theme";
 
 const STATE_LABELS = {
@@ -27,31 +22,34 @@ const STATE_LABELS = {
 } as const;
 
 export default function SeasonalScreen() {
-  const { addListItem, isOnList, swaps, prices, clearToast } = useAppState();
+  const { addListItem, isOnList, swaps, prices, clearToast, produce, region, stateCode, setStateCode } =
+    useAppState();
   const [query, setQuery] = useState("");
+  const [pickerOpen, setPickerOpen] = useState(false);
   const month = getCurrentMonth();
-  const region = getRegionHeader(month);
-  const weeklyPick = getWeeklyPick(month);
+  const weeklyPick = getWeeklyPick(month, produce);
+  const priceNote =
+    region.regionId === "southeast" ? null : "Prices shown are South-region averages.";
 
-  const inSeason = GEORGIA_PRODUCE.filter((p) => {
+  const inSeason = produce.filter((p) => {
     if (p.id === weeklyPick.id) return false;
     const state = getSeasonState(p, month);
     return state === "peak" || state === "in_season";
   });
 
-  const endingSoon = GEORGIA_PRODUCE.filter(
+  const endingSoon = produce.filter(
     (p) => getSeasonState(p, month) === "ending_soon"
   );
 
-  const outOfSeason = GEORGIA_PRODUCE.filter((p) => getSeasonState(p, month) === "out_of_season");
+  const outOfSeason = produce.filter((p) => getSeasonState(p, month) === "out_of_season");
 
   const searchResults = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     if (!normalized) return [];
-    return GEORGIA_PRODUCE.filter((item) =>
+    return produce.filter((item) =>
       [item.name, ...item.aliases].some((name) => name.toLowerCase().includes(normalized))
     );
-  }, [query]);
+  }, [query, produce]);
 
   const openSwap = (item: string) => {
     clearToast();
@@ -68,7 +66,11 @@ export default function SeasonalScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader title="What's fresh" chip={region.chipLabel} />
+      <ScreenHeader
+        title="What's fresh"
+        chip={region.chipLabel}
+        onChipPress={() => setPickerOpen(true)}
+      />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <TextInput
           value={query}
@@ -131,7 +133,8 @@ export default function SeasonalScreen() {
           </View>
         </View>
 
-        <SectionTitle>In season in Georgia</SectionTitle>
+        <SectionTitle>{`In season in ${region.state}`}</SectionTitle>
+        {priceNote ? <Text style={styles.priceNote}>{priceNote}</Text> : null}
         <View style={styles.list}>
           {inSeason.map((item, idx) => {
             const price = item.blsSeriesId ? prices[item.blsSeriesId] : undefined;
@@ -217,6 +220,15 @@ export default function SeasonalScreen() {
           </>
         ) : null}
         </ScrollView>
+      <StatePicker
+        visible={pickerOpen}
+        current={stateCode}
+        onPick={(code) => {
+          setStateCode(code);
+          setPickerOpen(false);
+        }}
+        onClose={() => setPickerOpen(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -246,6 +258,11 @@ const styles = StyleSheet.create({
     color: colors.muted,
     fontSize: 15,
     padding: 16,
+  },
+  priceNote: {
+    color: colors.muted,
+    fontSize: 13,
+    marginTop: -4,
   },
   pickCard: {
     backgroundColor: colors.forest,

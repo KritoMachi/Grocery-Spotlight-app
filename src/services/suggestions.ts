@@ -1,5 +1,6 @@
 import { GEORGIA_PRODUCE } from "@/data/georgiaCalendar";
 import { GROCERY_NAMES } from "@/data/groceryNames";
+import type { ProduceEntry } from "@/types";
 
 /**
  * The full pool the add bar suggests from: the curated Georgia produce
@@ -7,7 +8,7 @@ import { GROCERY_NAMES } from "@/data/groceryNames";
  * Deduped case-insensitively; the produce tier wins ties so the curated
  * spelling is what gets suggested.
  */
-export function buildSuggestionPool(): string[] {
+export function buildSuggestionPool(produce: ProduceEntry[] = GEORGIA_PRODUCE): string[] {
   const pool: string[] = [];
   const seen = new Set<string>();
   const add = (name: string) => {
@@ -16,7 +17,7 @@ export function buildSuggestionPool(): string[] {
     seen.add(key);
     pool.push(name.trim());
   };
-  for (const p of GEORGIA_PRODUCE) {
+  for (const p of produce) {
     add(p.name);
     for (const alias of p.aliases) add(alias);
   }

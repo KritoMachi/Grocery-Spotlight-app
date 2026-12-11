@@ -34,16 +34,6 @@ export function getCurrentMonth(): number {
   return new Date().getMonth() + 1;
 }
 
-export function getRegionHeader(month = getCurrentMonth()) {
-  return {
-    state: "Georgia",
-    stateCode: "GA",
-    month,
-    monthName: MONTH_NAMES[month - 1] ?? "December",
-    chipLabel: `Georgia, ${MONTH_SHORT[month - 1] ?? "Dec"}`,
-  };
-}
-
 export const GEORGIA_PRODUCE: ProduceEntry[] = [
   {
     id: "satsuma-mandarins",
@@ -399,16 +389,19 @@ function normalizeText(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
 }
 
-export function matchProduce(query: string): ProduceEntry | undefined {
+export function matchProduce(
+  query: string,
+  list: ProduceEntry[] = GEORGIA_PRODUCE
+): ProduceEntry | undefined {
   const q = normalizeText(query);
   if (!q) return undefined;
 
-  for (const entry of GEORGIA_PRODUCE) {
+  for (const entry of list) {
     const names = [entry.name, ...entry.aliases].map(normalizeText);
     if (names.includes(q)) return entry;
   }
 
-  for (const entry of GEORGIA_PRODUCE) {
+  for (const entry of list) {
     const names = [entry.name, ...entry.aliases].map(normalizeText);
     if (names.some((n) => q.includes(n) || (q.length >= 4 && n.includes(q)))) {
       return entry;
@@ -433,7 +426,15 @@ const WEEKLY_PICK_BY_MONTH: Record<number, string> = {
   12: "satsuma-mandarins",
 };
 
-export function getWeeklyPick(month = getCurrentMonth()): ProduceEntry {
+export function getWeeklyPick(
+  month = getCurrentMonth(),
+  list: ProduceEntry[] = GEORGIA_PRODUCE
+): ProduceEntry {
   const targetId = WEEKLY_PICK_BY_MONTH[month] ?? "satsuma-mandarins";
-  return GEORGIA_PRODUCE.find((p) => p.id === targetId) ?? GEORGIA_PRODUCE[0];
+  const mapped = list.find((p) => p.id === targetId);
+  if (mapped && getSeasonState(mapped, month) !== "out_of_season") return mapped;
+  const topPeak = list.find((p) => getSeasonState(p, month) === "peak");
+  if (topPeak) return topPeak;
+  const anyIn = list.find((p) => getSeasonState(p, month) === "in_season");
+  return anyIn ?? list[0] ?? GEORGIA_PRODUCE[0];
 }

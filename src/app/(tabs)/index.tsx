@@ -43,6 +43,7 @@ export default function ShoppingListScreen() {
     clearChecked,
     recalls,
     prices,
+    produce,
     toast,
     clearToast,
   } = useAppState();
@@ -71,7 +72,7 @@ export default function ShoppingListScreen() {
     }, [clearToast])
   );
 
-  const suggestionPool = useMemo(() => buildSuggestionPool(), []);
+  const suggestionPool = useMemo(() => buildSuggestionPool(produce), [produce]);
   const suggestions = useMemo(
     () => suggestItems(query, suggestionPool, (activeList?.items ?? []).map((i) => i.name)),
     [query, suggestionPool, activeList]
@@ -149,7 +150,7 @@ export default function ShoppingListScreen() {
   const swapCount = unchecked.filter((item) => {
     if (item.swappedTo) return false;
     if (findMatchingRecall(item.name, recalls)) return true;
-    const prod = matchProduce(item.name);
+    const prod = matchProduce(item.name, produce);
     if (!prod) return false;
     const state = getSeasonState(prod, month);
     return state === "out_of_season" || state === "ending_soon";
@@ -386,11 +387,11 @@ export default function ShoppingListScreen() {
             <SectionTitle>To buy</SectionTitle>
             <View style={styles.list}>
               {unchecked.map((item, idx) => {
-                  const prod = matchProduce(item.name);
+                  const prod = matchProduce(item.name, produce);
                   const state = prod ? getSeasonState(prod, month) : null;
                   const needsSwap =
                     !item.swappedTo && (state === "out_of_season" || state === "ending_soon");
-                  const subProd = item.swappedTo ? matchProduce(item.swappedTo) : undefined;
+                  const subProd = item.swappedTo ? matchProduce(item.swappedTo, produce) : undefined;
                   const priceObj = item.swappedTo
                     ? subProd?.blsSeriesId
                       ? prices[subProd.blsSeriesId]

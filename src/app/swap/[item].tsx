@@ -4,15 +4,16 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PillButton, ScreenHeader, StatusPill } from "@/components/UI";
 import { useAppState } from "@/context/AppStateContext";
+import { getCurrentMonth } from "@/data/georgiaCalendar";
 import { getSwapGroup } from "@/data/swaps";
 import { colors, fonts } from "@/theme";
 
 export default function SwapDetailScreen() {
   const { item } = useLocalSearchParams<{ item: string }>();
-  const { swaps, setSwap, removeSwap, addToList, isOnList, recalls, prices } = useAppState();
+  const { swaps, setSwap, removeSwap, addToList, isOnList, recalls, prices, scope } = useAppState();
 
   const itemName = Array.isArray(item) ? item[0] : item || "Acorn squash";
-  const group = getSwapGroup(itemName, recalls, prices);
+  const group = getSwapGroup(itemName, recalls, prices, getCurrentMonth(), scope);
   const chosen = swaps[group.item] || swaps[itemName];
   const itemIsOnList = isOnList(itemName);
 

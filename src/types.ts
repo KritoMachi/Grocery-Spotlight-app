@@ -29,6 +29,11 @@ export type ProduceEntry = {
   blsSeriesId?: string;
 };
 
+export type ProduceScope = {
+  produce: ProduceEntry[];
+  stateCode: string;
+};
+
 export type PriceInfo = {
   seriesId: string;
   price: number;

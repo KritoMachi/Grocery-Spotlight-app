@@ -112,6 +112,16 @@ Accounts use Firebase Authentication (email and password), and each account's sh
 - The welcome screen has a Continue with Google button when Firebase is set up. It works in the web build through a Firebase popup. On phones in Expo Go it shows a short message, because native Google sign-in needs a development build. If the popup says the domain isn't approved, add it under Authentication, Settings, Authorized domains.
 - `firestore.rules` lets each signed-in user read and write only their own `users/{uid}` document. Never leave Firestore in test mode.
 
+## Seasonal calendar by state
+
+The What's fresh tab has a tappable location chip in the top right. It opens a state picker. The choice is saved on the device only (AsyncStorage key `region-v1`) and is not synced to Firestore.
+
+- `src/data/regions.ts` holds the 48 supported states (47 states plus DC), each mapped to one of seven regions: Southeast, Northeast and Mid-Atlantic, Midwest, Southwest, Mountain West, Pacific Northwest and California. Florida, Alaska and Hawaii are left out on purpose because their growing seasons do not fit any of these regions.
+- Georgia's 30 items in `src/data/georgiaCalendar.ts` are the base list. Each region changes months, hides items that do not grow there (for example pecans in the Northwest) and rewrites the Georgia-specific notes. A few extra items (pumpkins, zucchini, asparagus, cherries, cranberries) are added where they apply. Georgia also gains pumpkins, zucchini and asparagus.
+- The regional month tables are drafts written from general knowledge and have not been checked against NASS or state extension calendars. Treat them as a starting point and have someone from the region sanity-check them.
+- Prices and the year-over-year outlook still come from the BLS South-region series for every state. The seasonal tab shows a note when a non-Southeast state is selected.
+- Recalls are filtered by the chosen state, but the cached recalls are not yet keyed by state.
+
 ## Get a fresh project
 
 When you're ready, run:

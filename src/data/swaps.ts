@@ -8,6 +8,7 @@ import type {
   PriceInfo,
   ProduceCategory,
   ProduceEntry,
+  ProduceScope,
   RecallItem,
   SwapGroup,
   SwapOption,
@@ -60,6 +61,8 @@ export function findMatchingRecall(
   });
 }
 
+const homeScope: ProduceScope = { produce: GEORGIA_PRODUCE, stateCode: "GA" };
+
 const CATEGORY_FALLBACKS: Record<ProduceCategory, ProduceCategory[]> = {
   berry: ["berry", "citrus", "pome"],
   stone_fruit: ["stone_fruit", "citrus", "pome"],
@@ -79,11 +82,12 @@ export function getSwapOptionsForProduce(
   entry: ProduceEntry,
   month: number,
   recalls: RecallItem[],
-  prices: Record<string, PriceInfo>
+  prices: Record<string, PriceInfo>,
+  scope: ProduceScope = homeScope
 ): SwapOption[] {
   const categoryOrder = CATEGORY_FALLBACKS[entry.category];
 
-  const available = GEORGIA_PRODUCE.filter((candidate) => {
+  const available = scope.produce.filter((candidate) => {
     if (candidate.id === entry.id) return false;
     const state = getSeasonState(candidate, month);
     if (state !== "peak" && state !== "in_season") return false;
@@ -112,7 +116,7 @@ export function getSwapOptionsForProduce(
     const price = candidate.blsSeriesId ? prices[candidate.blsSeriesId] : undefined;
     return {
       name: candidate.name,
-      tag: state === "peak" ? "Peak in GA" : "In season",
+      tag: state === "peak" ? `Peak in ${scope.stateCode}` : "In season",
       note: candidate.swapNote,
       priceLabel: price?.label,
     };
@@ -122,15 +126,16 @@ export function getSwapOptionsForProduce(
 function getTopPeakOptions(
   month: number,
   recalls: RecallItem[],
-  prices: Record<string, PriceInfo>
+  prices: Record<string, PriceInfo>,
+  scope: ProduceScope = homeScope
 ): SwapOption[] {
-  return GEORGIA_PRODUCE.filter(
+  return scope.produce.filter(
     (p) => getSeasonState(p, month) === "peak" && !findMatchingRecall(p.name, recalls)
   )
     .slice(0, 3)
     .map((p) => ({
       name: p.name,
-      tag: "Peak in GA",
+      tag: `Peak in ${scope.stateCode}`,
       note: p.swapNote,
       priceLabel: p.blsSeriesId ? prices[p.blsSeriesId]?.label : undefined,
     }));
@@ -140,11 +145,12 @@ export function getRecallSwapOptions(
   recall: RecallItem,
   month = getCurrentMonth(),
   recalls: RecallItem[] = [],
-  prices: Record<string, PriceInfo> = {}
+  prices: Record<string, PriceInfo> = {},
+  scope: ProduceScope = homeScope
 ): SwapOption[] {
-  const matched = matchProduce(recall.title);
+  const matched = matchProduce(recall.title, scope.produce);
   if (matched) {
-    return getSwapOptionsForProduce(matched, month, recalls, prices);
+    return getSwapOptionsForProduce(matched, month, recalls, prices, scope);
   }
 
   const text = `${recall.title} ${recall.productDescription}`.toLowerCase();
@@ -161,17 +167,18 @@ export function getRecallSwapOptions(
     ];
   }
 
-  return getTopPeakOptions(month, recalls, prices);
+  return getTopPeakOptions(month, recalls, prices, scope);
 }
 
 export function getSwapGroup(
   item: string,
   recalls: RecallItem[],
   prices: Record<string, PriceInfo>,
-  month = getCurrentMonth()
+  month = getCurrentMonth(),
+  scope: ProduceScope = homeScope
 ): SwapGroup {
   const exactRecall = recalls.find((r) => r.title === item);
-  const matchedProduce = matchProduce(item);
+  const matchedProduce = matchProduce(item, scope.produce);
   const priceLabel = matchedProduce?.blsSeriesId
     ? prices[matchedProduce.blsSeriesId]?.label
     : undefined;
@@ -181,7 +188,7 @@ export function getSwapGroup(
       item: exactRecall.title,
       status: "Recalled",
       priceLabel,
-      options: getRecallSwapOptions(exactRecall, month, recalls, prices),
+      options: getRecallSwapOptions(exactRecall, month, recalls, prices, scope),
     };
   }
 
@@ -191,14 +198,14 @@ export function getSwapGroup(
       item,
       status: "Recalled",
       priceLabel,
-      options: getRecallSwapOptions(itemRecall, month, recalls, prices),
+      options: getRecallSwapOptions(itemRecall, month, recalls, prices, scope),
     };
   }
 
   if (matchedProduce) {
     const state = getSeasonState(matchedProduce, month);
     const statusLabel = {
-      peak: "Peak in GA",
+      peak: `Peak in ${scope.stateCode}`,
       in_season: "In season",
       ending_soon: "Ending soon",
       out_of_season: "Out of season",
@@ -208,13 +215,13 @@ export function getSwapGroup(
       item: matchedProduce.name,
       status: statusLabel,
       priceLabel,
-      options: getSwapOptionsForProduce(matchedProduce, month, recalls, prices),
+      options: getSwapOptionsForProduce(matchedProduce, month, recalls, prices, scope),
     };
   }
 
   return {
     item,
     status: "Swap",
-    options: getTopPeakOptions(month, recalls, prices),
+    options: getTopPeakOptions(month, recalls, prices, scope),
   };
 }

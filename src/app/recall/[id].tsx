@@ -16,7 +16,7 @@ const ACTION_STEPS = [
 
 export default function RecallNoticeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { recalls, swaps, lists, prices } = useAppState();
+  const { recalls, swaps, lists, prices, scope } = useAppState();
 
   const recallId = Array.isArray(id) ? id[0] : id;
   const recall = recalls.find((r) => r.id === recallId) ?? recalls[0];
@@ -35,7 +35,7 @@ export default function RecallNoticeScreen() {
   const matchedList = match?.item;
   const swapKey = matchedList?.name || recall.title;
   const chosen = swaps[swapKey] || swaps[recall.title];
-  const topOption = getRecallSwapOptions(recall, getCurrentMonth(), recalls, prices)[0];
+  const topOption = getRecallSwapOptions(recall, getCurrentMonth(), recalls, prices, scope)[0];
   const isClassOne = recall.classification === "Class I";
 
   return (
