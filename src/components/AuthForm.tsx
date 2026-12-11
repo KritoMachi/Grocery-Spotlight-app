@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput } from "react-native";
 import { router } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
+import { hasFirebase } from "@/services/firebaseConfig";
 import { colors, fonts } from "@/theme";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
@@ -31,20 +32,20 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     <KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Pressable onPress={() => router.back()} style={styles.back}><Text style={styles.backText}>‹ Back</Text></Pressable>
-        <Text style={styles.eyebrow}>DEMO MODE</Text>
+        <Text style={styles.eyebrow}>{hasFirebase ? "ACCOUNT" : "DEMO MODE"}</Text>
         <Text style={styles.title}>{isSignup ? "Create your account" : "Welcome back"}</Text>
-        <Text style={styles.body}>{isSignup ? "Make a local demo account to try the saved-list flow." : "Sign in to your local demo account."}</Text>
+        <Text style={styles.body}>{isSignup ? (hasFirebase ? "Create an account to keep your lists on every device." : "Make a local demo account to try the saved-list flow.") : (hasFirebase ? "Sign in to get your saved lists." : "Sign in to your local demo account.")}</Text>
         {isSignup ? <TextInput autoCapitalize="words" value={displayName} onChangeText={setDisplayName} placeholder="Name (optional)" placeholderTextColor={colors.muted} style={styles.input} /> : null}
         <TextInput autoCapitalize="none" autoComplete="email" keyboardType="email-address" value={email} onChangeText={setEmail} placeholder="Email" placeholderTextColor={colors.muted} style={styles.input} />
         <TextInput secureTextEntry value={password} onChangeText={setPassword} placeholder="Password" placeholderTextColor={colors.muted} style={styles.input} />
         {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
         <Pressable disabled={submitting} onPress={submit} style={({ pressed }) => [styles.primary, pressed && styles.pressed, submitting && styles.disabled]}>
-          <Text style={styles.primaryText}>{submitting ? "Working…" : isSignup ? "Create demo account" : "Log in"}</Text>
+          <Text style={styles.primaryText}>{submitting ? "Working…" : isSignup ? (hasFirebase ? "Create account" : "Create demo account") : "Log in"}</Text>
         </Pressable>
         <Pressable onPress={() => router.replace(isSignup ? "/auth/login" : "/auth/signup")} style={styles.switch}>
           <Text style={styles.switchText}>{isSignup ? "Already have an account? Log in" : "Need an account? Sign up"}</Text>
         </Pressable>
-        <Text style={styles.note}>This is local demo authentication. Do not use a real password.</Text>
+        <Text style={styles.note}>{hasFirebase ? "Use at least 6 characters for your password." : "This is local demo authentication. Do not use a real password."}</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );

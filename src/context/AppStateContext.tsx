@@ -12,6 +12,10 @@ import { getRegionHeader, matchProduce } from "@/data/georgiaCalendar";
 import { FALLBACK_PRICES, fetchBlsPrices } from "@/services/prices";
 import { fetchRecalls, type RecallOrigin } from "@/services/recalls";
 import { AsyncStorageListStorage, migrateLegacyList } from "@/services/listStorage";
+import type { ListStorage } from "@/services/listStorage";
+import { FirestoreListStorage } from "@/services/firestoreListStorage";
+import { hasFirebase } from "@/services/firebaseConfig";
+import { SyncedListStorage } from "@/services/syncedListStorage";
 import { useAuth } from "@/context/AuthContext";
 import type { PriceInfo, RecallItem, ShoppingList } from "@/types";
 
@@ -80,7 +84,14 @@ function newId(prefix: string) {
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const storageKey = user ? `lists-v1-user-${user.id}` : "lists-v1";
-  const listStorage = useMemo(() => new AsyncStorageListStorage(storageKey), [storageKey]);
+  const userId = user?.id;
+  const listStorage = useMemo<ListStorage>(() => {
+    const localSt = new AsyncStorageListStorage(storageKey);
+    if (userId && hasFirebase) {
+      return new SyncedListStorage(localSt, new FirestoreListStorage(userId));
+    }
+    return localSt;
+  }, [storageKey, userId]);
   const [hydratedStorageKey, setHydratedStorageKey] = useState<string | null>(null);
   // First run: no saved doc, so start from the starter items folded into "Default List".
   const [lists, setLists] = useState<ShoppingList[]>(() => [migrateLegacyList(STARTER_ITEMS)]);

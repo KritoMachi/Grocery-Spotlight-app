@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
+import { hasFirebase } from "@/services/firebaseConfig";
 import { colors, fonts } from "@/theme";
 
 export default function WelcomeScreen() {
@@ -14,7 +15,7 @@ export default function WelcomeScreen() {
   if (status === "loading" || status === "authenticated") {
     return (
       <SafeAreaView style={styles.safe}>
-        <View style={styles.center}><Text style={styles.muted}>Loading demo…</Text></View>
+        <View style={styles.center}><Text style={styles.muted}>{hasFirebase ? "Loading…" : "Loading demo…"}</Text></View>
       </SafeAreaView>
     );
   }
@@ -37,13 +38,13 @@ export default function WelcomeScreen() {
             <Text style={styles.primaryText}>Log in</Text>
           </Pressable>
           <Pressable accessibilityLabel="Sign up" onPress={() => router.push("/auth/signup")} style={styles.secondary}>
-            <Text style={styles.secondaryText}>Create demo account</Text>
+            <Text style={styles.secondaryText}>{hasFirebase ? "Create account" : "Create demo account"}</Text>
           </Pressable>
           <Pressable accessibilityLabel="Continue as guest" onPress={enterAsGuest} style={styles.guest}>
             <Text style={styles.guestText}>Continue as guest</Text>
           </Pressable>
         </View>
-        <Text style={styles.demoNote}>Demo mode: accounts are stored only on this device until Firebase is connected.</Text>
+        <Text style={styles.demoNote}>{hasFirebase ? "Sign in to keep your lists on every device." : "Demo mode: accounts are stored only on this device until Firebase is connected."}</Text>
       </View>
     </SafeAreaView>
   );

@@ -12,6 +12,7 @@ export type ListsDoc = {
   lists: ShoppingList[];
   /** True once the starter items have been folded into a "Default List". */
   migrated: boolean;
+  updatedAt?: number;
 };
 
 export interface ListStorage {
@@ -29,7 +30,7 @@ function isValidList(value: unknown): value is ShoppingList {
   );
 }
 
-function isValidDoc(value: unknown): value is ListsDoc {
+export function isValidDoc(value: unknown): value is ListsDoc {
   if (value === null || typeof value !== "object") return false;
   const doc = value as ListsDoc;
   return (

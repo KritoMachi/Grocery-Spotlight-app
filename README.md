@@ -85,6 +85,32 @@ If no key is set, or BLS can't be reached, the app falls back to cached data and
 - **Missing months:** BLS did not publish a CPI value for October 2025. Months with no value show as gaps and are skipped when the marker slides.
 - **Tests:** `src/services/cpi.test.ts`. Run all tests with `npm test`.
 
+## Accounts and cloud sync (Firebase)
+
+Accounts use Firebase Authentication (email and password), and each account's shopping lists sync to Cloud Firestore. Without Firebase config the app falls back to local demo accounts stored on the device, so it still runs for anyone who hasn't set Firebase up.
+
+### One-time setup (one person)
+
+1. In the Firebase console, create a project on the free Spark plan and add a Web app.
+2. Under Authentication, turn on the Email/Password sign-in method.
+3. Under Firestore Database, create a database in production mode.
+4. Publish the rules in `firestore.rules`. Either paste them into the Rules tab in the console, or run `npx firebase-tools login` and then `npx firebase-tools deploy --only firestore:rules --project <your-project-id>`.
+
+### Setup for everyone
+
+1. Copy `.env.example` to `.env.local` and fill in the `EXPO_PUBLIC_FIREBASE_*` values from Project settings, under Your apps. The Firebase web config is not a secret, but keep it out of git like the BLS key.
+2. Restart the dev server with `npx expo start --clear`.
+3. When the values are set, the welcome screen says "Create account" instead of "Create demo account".
+
+### How it works
+
+- `src/services/firebaseConfig.ts` reads the env vars and exposes `hasFirebase`. `src/services/firebase.ts` starts Firebase the first time it is needed.
+- `src/services/firebaseAuth.ts` implements the `AuthService` interface, and `src/services/auth.ts` picks Firebase or the local demo auth.
+- Lists are saved by `SyncedListStorage`. It keeps a copy on the device and pushes changes to the Firestore document `users/{uid}` about 1.5 seconds after the last change. On load the newer copy wins, judged by `updatedAt`. If two devices edit at once, the last write wins.
+- Firestore's own offline cache is not available in Expo, so the device copy is what works offline.
+- Guests stay local only. Nothing is uploaded until someone signs in.
+- `firestore.rules` lets each signed-in user read and write only their own `users/{uid}` document. Never leave Firestore in test mode.
+
 ## Get a fresh project
 
 When you're ready, run:

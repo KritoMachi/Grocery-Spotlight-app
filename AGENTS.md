@@ -64,3 +64,13 @@ The README has a table of which tab lives in which files. Read it before adding 
 - Files are committed with LF line endings, even though Windows working trees may be CRLF. Do not convert a whole file's line endings. If a diff shows every line changed, it is line endings, and `git diff --ignore-cr-at-eol` shows the real change.
 - Never commit `.env.local` or anything containing an API key.
 - Before calling work done, run `npm test`, `npx expo lint` and `npx tsc --noEmit`.
+
+## Firebase accounts and sync
+
+- Accounts and list sync go through two interfaces: `AuthService` in `src/types/auth.ts` and `ListStorage` in `src/services/listStorage.ts`. Add behavior by writing or changing an adapter. Do not call Firebase from screens.
+- `src/services/firebaseConfig.ts` exposes `hasFirebase`. `getFirebase()` in `src/services/firebase.ts` starts Firebase lazily and throws if the config is missing. Check `hasFirebase` before using it. The app must keep working with no Firebase config: it falls back to `localAuth` and plain AsyncStorage.
+- Config is `EXPO_PUBLIC_FIREBASE_*` in `.env.local` (template: `.env.example`). Apply the same handling rules as the BLS key: never commit it, never repeat it in code, commits, PRs, docs or chat, and do not ask the user to paste it. Real protection comes from `firestore.rules`, not from hiding the config.
+- Data model: one Firestore document per user at `users/{uid}`, holding the lists document. If you add collections or fields, update `firestore.rules` and tell the user to republish it. Never ask the user to leave Firestore in test mode.
+- Auth persistence: iOS and Android use `initializeAuth` with AsyncStorage, and web uses `getAuth`. `tsconfig.json` maps `@firebase/auth` to its React Native typings so `getReactNativePersistence` type-checks. Do not remove that mapping.
+- Keep pure logic (`authErrors.ts`, `syncedListStorage.ts`) free of Firebase imports so Jest does not have to load the SDK. Mock the SDK if a test truly needs it.
+- Do not run `npm audit fix --force`. It can bump Expo packages and break SDK compatibility.

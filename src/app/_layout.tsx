@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AppStateProvider } from "@/context/AppStateContext";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { authService } from "@/services/auth";
 import { colors } from "@/theme";
 
 function PhoneFrame({ children }: { children: React.ReactNode }) {
@@ -25,7 +26,7 @@ function PhoneFrame({ children }: { children: React.ReactNode }) {
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <AuthProvider>
+      <AuthProvider service={authService}>
         <AppStateProvider>
           <StatusBar style="dark" />
           <PhoneFrame>
