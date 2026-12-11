@@ -6,6 +6,12 @@ import { AlertTabIcon, ListTabIcon, SeasonalTabIcon, TrendsTabIcon } from "@/com
 import { useAppState } from "@/context/AppStateContext";
 import { colors } from "@/theme";
 
+// Everything inside the tab bar above the bottom safe-area padding:
+// 1px border + 6px top padding + 10px built-in item padding (5 top, 5 bottom)
+// + 28px icon box (expo-router's fixed icon slot) + 16px label line = 61px.
+// 66 leaves a little slack. The old value (54) left the label only ~9px, so it got cut off.
+const TAB_BAR_CONTENT_HEIGHT = 66;
+
 export default function TabLayout() {
   const { recalls } = useAppState();
   const insets = useSafeAreaInsets();
@@ -18,7 +24,7 @@ export default function TabLayout() {
         tabBarActiveTintColor: colors.forest,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: styles.tabLabel,
-        tabBarStyle: [styles.tabBar, { height: 54 + lift, paddingBottom: lift }],
+        tabBarStyle: [styles.tabBar, { height: TAB_BAR_CONTENT_HEIGHT + lift, paddingBottom: lift }],
       }}
     >
       <Tabs.Screen
@@ -73,6 +79,7 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontSize: 12,
+    lineHeight: 16,
     fontWeight: "600",
   },
   iconWrap: {

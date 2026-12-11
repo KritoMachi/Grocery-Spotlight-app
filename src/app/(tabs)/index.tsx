@@ -159,6 +159,8 @@ export default function ShoppingListScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      {/* Lift the header (and its account menu) above the add bar and list picker below it. */}
+      <View style={styles.headerLayer}>
       <ScreenHeader
         title="Lists"
         chip={chip}
@@ -195,6 +197,7 @@ export default function ShoppingListScreen() {
           </View>
         }
       />
+      </View>
 
       <View style={styles.addWrap}>
         <View style={styles.addBar}>
@@ -573,6 +576,13 @@ const styles = StyleSheet.create({
   },
   accountWrap: {
     position: "relative",
+  },
+  headerLayer: {
+    // Later siblings paint on top by default, so the open account menu was hidden
+    // behind the add bar. This puts the whole header in front of them.
+    position: "relative",
+    zIndex: 30,
+    elevation: 30,
   },
   accountTrigger: {
     alignItems: "center",
