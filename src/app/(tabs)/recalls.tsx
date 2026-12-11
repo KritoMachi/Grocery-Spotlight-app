@@ -189,19 +189,23 @@ const styles = StyleSheet.create({
   },
   topRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     gap: 8,
   },
   badges: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: 6,
   },
   date: {
+    flexShrink: 0,
     fontSize: 13,
     fontWeight: "600",
     color: colors.muted,
+    marginLeft: 8,
   },
   title: {
     fontFamily: fonts.display,

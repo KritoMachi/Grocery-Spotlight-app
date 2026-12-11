@@ -160,7 +160,7 @@ export default function ShoppingListScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScreenHeader
-        title="Shopping list"
+        title="Lists"
         chip={chip}
         right={
           <View style={styles.headerActions}>
